@@ -1,6 +1,8 @@
 import { Logo } from "./logo";
 import { Mascot } from "./mascot";
+import { NavUser } from "./components/nav-user";
 import { WaitlistForm } from "./waitlist-form";
+import Link from "next/link";
 
 const stats = [
   {
@@ -101,6 +103,53 @@ const faqs = [
   },
 ];
 
+const plans = [
+  {
+    name: "Gratis",
+    price: "Rp0",
+    period: "selamanya",
+    tagline: "Buat ngerasain dulu",
+    features: [
+      "Security Pack baseline (CLAUDE.md + .cursorrules)",
+      "Generator PRD — lihat hasilnya dulu",
+      "3 Build Pack per 24 jam",
+    ],
+    cta: "Ambil Gratis",
+    href: "#gratis",
+    featured: false,
+  },
+  {
+    name: "Satu Paket",
+    price: "Rp29.000",
+    period: "sekali bayar",
+    tagline: "Sekali bayar, milikmu selamanya",
+    features: [
+      "Build Pack penuh 7 file — PRD oleh AI sungguhan",
+      "schema.sql + RLS policies otomatis",
+      "Checklist UU PDP per aplikasimu",
+      "Rules ikut update versi terbaru",
+    ],
+    cta: "Join Waitlist",
+    href: "#waitlist",
+    featured: true,
+  },
+  {
+    name: "Langganan",
+    price: "Rp79.000",
+    period: "per bulan",
+    tagline: "Buat yang serius shipping",
+    features: [
+      "Build Pack tanpa batas",
+      "Semua fitur tier Satu Paket",
+      "Prioritas akses fitur baru",
+      "Support prioritas",
+    ],
+    cta: "Join Waitlist",
+    href: "#waitlist",
+    featured: false,
+  },
+];
+
 const treeRows: { prefix: string; name: string; comment?: string }[] = [
   { prefix: "", name: "buildpack/" },
   { prefix: "├─ ", name: "PRD.md", comment: "# spesifikasi produk" },
@@ -178,6 +227,9 @@ export default function Home() {
           <Logo />
           <nav className="flex items-center gap-6">
             <div className="hidden items-center gap-6 text-[15px] font-medium text-muted-dark sm:flex">
+              <Link href="/generate" className="transition-colors hover:text-white">
+                Generator
+              </Link>
               <a href="#fitur" className="transition-colors hover:text-white">
                 Fitur
               </a>
@@ -191,6 +243,7 @@ export default function Home() {
                 FAQ
               </a>
             </div>
+            <NavUser />
             <a
               href="#waitlist"
               className="rounded-md bg-white px-4 py-2 text-sm font-bold uppercase tracking-[0.2px] text-ink transition-all duration-200 hover:bg-cloud hover:shadow-[0_4px_16px_-4px_rgba(194,239,78,0.4)]"
@@ -492,6 +545,89 @@ export default function Home() {
         </section>
 
         <section
+          id="pricing"
+          className="border-t border-cloud bg-white"
+        >
+          <div className="mx-auto max-w-6xl px-6 py-24">
+            <div className="max-w-3xl">
+              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol">
+                Harga
+              </p>
+              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight text-ink sm:text-4xl">
+                Lebih murah daripada kena breach
+              </h2>
+              <p className="mt-4 text-lg leading-relaxed text-muted-light">
+                Mulai gratis, bayar cuma kalau butuh yang penuh. Pembayaran
+                aktif segera — anggota waitlist dapat akses awal plus harga
+                early-bird.
+              </p>
+            </div>
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {plans.map((p) => (
+                <div
+                  key={p.name}
+                  className={`card-hover flex flex-col rounded-2xl border p-8 ${
+                    p.featured
+                      ? "border-night bg-night text-white"
+                      : "border-cloud bg-white text-ink"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-xl font-medium">
+                      {p.name}
+                    </h3>
+                    {p.featured && (
+                      <span className="rounded bg-lime px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
+                        Populer
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    className={`mt-2 text-sm ${p.featured ? "text-muted-dark" : "text-muted-light"}`}
+                  >
+                    {p.tagline}
+                  </p>
+                  <p className="mt-6 font-display text-4xl font-bold tracking-tight">
+                    {p.price}
+                    <span
+                      className={`ml-2 text-sm font-normal ${p.featured ? "text-muted-dark" : "text-muted-light"}`}
+                    >
+                      {p.period}
+                    </span>
+                  </p>
+                  <ul className="mt-6 flex-1 space-y-3">
+                    {p.features.map((f) => (
+                      <li
+                        key={f}
+                        className={`flex gap-3 text-sm leading-relaxed ${p.featured ? "text-muted-dark" : "text-muted-light"}`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`mt-0.5 font-mono text-sm ${p.featured ? "text-lime" : "text-viol"}`}
+                        >
+                          ✓
+                        </span>
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                  <a
+                    href={p.href}
+                    className={`mt-8 rounded-md px-5 py-3 text-center text-sm font-bold uppercase tracking-[0.2px] transition-colors ${
+                      p.featured
+                        ? "bg-white text-ink hover:bg-cloud"
+                        : "bg-night text-white hover:bg-ink"
+                    }`}
+                  >
+                    {p.cta}
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section
           id="pilihan"
           className="border-t border-hairline bg-night"
         >
@@ -587,15 +723,71 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-hairline bg-night">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 py-10 text-center sm:flex-row sm:text-left">
-          <div className="flex items-center gap-3">
-            <Logo />
-            <Mascot className="w-9 rotate-3" />
+        <div className="mx-auto max-w-6xl px-6 py-14">
+          <div className="grid gap-10 md:grid-cols-4">
+            <div className="flex flex-col items-start gap-4 md:col-span-2">
+              <div className="flex items-center gap-3">
+                <Logo />
+                <Mascot className="w-9 rotate-3" />
+              </div>
+              <p className="max-w-sm text-sm leading-relaxed text-muted-dark">
+                Keamanan tertanam dari planning. Dibikin di Indonesia, buat
+                para vibe coder.
+              </p>
+            </div>
+            <div>
+              <p className="text-[13px] font-semibold uppercase tracking-[0.2px] text-white">
+                Produk
+              </p>
+              <ul className="mt-4 space-y-3 text-sm text-muted-dark">
+                <li>
+                  <Link href="/generate" className="transition-colors hover:text-white">
+                    Generator PRD
+                  </Link>
+                </li>
+                <li>
+                  <a href="#fitur" className="transition-colors hover:text-white">
+                    Isi Build Pack
+                  </a>
+                </li>
+                <li>
+                  <a href="#pricing" className="transition-colors hover:text-white">
+                    Harga
+                  </a>
+                </li>
+                <li>
+                  <a href="#gratis" className="transition-colors hover:text-white">
+                    Pack Gratis
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-[13px] font-semibold uppercase tracking-[0.2px] text-white">
+                Akun
+              </p>
+              <ul className="mt-4 space-y-3 text-sm text-muted-dark">
+                <li>
+                  <a href="/login" className="transition-colors hover:text-white">
+                    Masuk
+                  </a>
+                </li>
+                <li>
+                  <a href="#waitlist" className="transition-colors hover:text-white">
+                    Waitlist
+                  </a>
+                </li>
+                <li>
+                  <a href="#faq" className="transition-colors hover:text-white">
+                    FAQ
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
-          <p className="text-sm text-muted-dark">
-            Keamanan tertanam dari planning. Dibikin di Indonesia, buat para
-            vibe coder.
-          </p>
+          <div className="mt-10 border-t border-hairline pt-6 text-sm text-muted-dark">
+            © 2026 Tameng. Semua hak dilindungi.
+          </div>
         </div>
       </footer>
     </>

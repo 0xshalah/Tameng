@@ -2,6 +2,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import JSZip from "jszip";
 import { NextResponse } from "next/server";
+import { track } from "@/lib/analytics";
 
 export async function GET() {
   const dir = path.join(process.cwd(), "templates", "lead-magnet");
@@ -16,6 +17,8 @@ export async function GET() {
   zip.file("CLAUDE.md", claudeMd);
   zip.file(".cursorrules", cursorRules);
   zip.file("README.md", readme);
+
+  track("lead_pack_downloaded", { file_count: 3 });
 
   const raw = await zip.generateAsync({ type: "uint8array" });
   const buffer = new ArrayBuffer(raw.byteLength);

@@ -18,9 +18,13 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tameng — App AI Kamu Udah Aman Belum?",
+  title: {
+    default: "Tameng — App AI Kamu Udah Aman Belum?",
+    template: "%s — Tameng",
+  },
   description:
     "Tameng ubah ide aplikasimu jadi PRD lengkap plus Build Pack: aturan keamanan siap tempel buat Cursor, Claude Code, dan Lovable. Biar AI kamu ngoding dengan standar, bukan asal jadi.",
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout(props: LayoutProps<"/">) {

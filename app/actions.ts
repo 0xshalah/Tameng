@@ -1,6 +1,7 @@
 "use server";
 
 import { waitlistSchema } from "@/lib/schemas";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase";
 
 export type WaitlistState = {
@@ -34,6 +35,8 @@ export async function joinWaitlist(
   if (error && error.code !== "23505") {
     return { ok: false, error: "Duh, gagal nyimpen. Coba sekali lagi ya." };
   }
+
+  track("waitlist_signup", { source: parsed.data.source });
 
   return { ok: true };
 }
