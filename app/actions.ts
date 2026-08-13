@@ -18,12 +18,12 @@ export async function joinWaitlist(
   });
 
   if (!parsed.success) {
-    return { ok: false, error: "Format email tidak valid." };
+    return { ok: false, error: "Format emailnya belum bener nih. Cek lagi ya." };
   }
 
   const supabase = createClient();
   if (!supabase) {
-    return { ok: false, error: "Server belum dikonfigurasi. Coba lagi nanti." };
+    return { ok: false, error: "Server kami lagi nggak enak badan. Coba lagi nanti ya." };
   }
 
   const { error } = await supabase.from("waitlist").insert({
@@ -32,7 +32,7 @@ export async function joinWaitlist(
   });
 
   if (error && error.code !== "23505") {
-    return { ok: false, error: "Gagal menyimpan. Coba beberapa saat lagi." };
+    return { ok: false, error: "Duh, gagal nyimpen. Coba sekali lagi ya." };
   }
 
   return { ok: true };

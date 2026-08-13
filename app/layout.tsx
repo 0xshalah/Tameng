@@ -18,9 +18,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tameng — PRD + Security Build Pack untuk App Bikinan AI",
+  title: "Tameng — App AI Kamu Udah Aman Belum?",
   description:
-    "Ubah ide aplikasimu jadi PRD lengkap plus rules keamanan siap tempel untuk Cursor, Claude Code, dan Lovable. Standar keamanan tertanam sejak planning — sebelum satu baris kode ditulis.",
+    "Tameng ubah ide aplikasimu jadi PRD lengkap plus Build Pack: aturan keamanan siap tempel buat Cursor, Claude Code, dan Lovable. Biar AI kamu ngoding dengan standar, bukan asal jadi.",
 };
 
 export default function RootLayout(props: LayoutProps<"/">) {

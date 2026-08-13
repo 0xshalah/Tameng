@@ -425,3 +425,6 @@ Decorative depth comes from the starfield texture (low-opacity white pinpricks o
 - Confident protector, not fear merchant: lead with what Tameng guarantees baked-in, mention breaches as proof of need.
 - Bahasa Indonesia first on marketing surfaces; generated Build Pack artifacts stay in English (per PRD §5).
 - Short sentences. Console rhythm in eyebrows/buttons. No corporate filler ("solusi terdepan", "terintegrasi secara seamless" — banned).
+- Human-friendly casual register: talk like a friend who knows security. Use "kamu" (never "lo/gue" on the landing), natural particles (nih, sih, banget, ya), and safe colloquials (gas, santuy, kepo, ribet, tenang, janji, jujur aja). Rhetorical questions welcome.
+- Banned slang — cringe-prone or fast-expiring: anjay/anjir, bucin, pansos, delulu, skibidi, rizz, "wkwk". No emojis anywhere in UI copy.
+- Technical accuracy over vibes: stats, product names (RLS, OWASP, UU PDP), and security claims must stay exact even in casual sentences. Humor never weakens a factual claim.

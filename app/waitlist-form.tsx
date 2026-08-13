@@ -19,14 +19,17 @@ export function WaitlistForm({ source = "landing" }: { source?: string }) {
           Terdaftar
         </span>
         <p className="text-base font-medium text-ink">
-          Kamu masuk waitlist. Kami kabari begitu Tameng launch.
+          Berhasil! Kamu masuk list — nanti kami colek begitu Tameng launch.
         </p>
       </div>
     );
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-3 sm:flex-row">
+    <form
+      action={formAction}
+      className="flex flex-col gap-3 sm:flex-row sm:flex-wrap"
+    >
       <input type="hidden" name="source" value={source} />
       <label className="sr-only" htmlFor="waitlist-email">
         Email
@@ -36,7 +39,7 @@ export function WaitlistForm({ source = "landing" }: { source?: string }) {
         name="email"
         type="email"
         required
-        placeholder="email kamu"
+        placeholder="email kamu di sini"
         autoComplete="email"
         className="w-full rounded-md border border-cool bg-white px-3 py-2.5 text-base font-medium text-ink placeholder:text-muted-light outline-none focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
       />
@@ -45,10 +48,10 @@ export function WaitlistForm({ source = "landing" }: { source?: string }) {
         disabled={pending}
         className="shrink-0 rounded-md bg-night px-5 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-60"
       >
-        {pending ? "Menyimpan..." : "Gabung Waitlist"}
+        {pending ? "Bentar..." : "Gas, Gabung!"}
       </button>
       {state.error && (
-        <p className="text-sm font-medium text-pink sm:col-span-2" role="alert">
+        <p className="w-full text-sm font-medium text-pink" role="alert">
           {state.error}
         </p>
       )}

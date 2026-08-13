@@ -1,0 +1,44 @@
+# Tameng Security Baseline — Cursor Rules
+# Taruh file ini sebagai `.cursorrules` di root project.
+
+You are building this application with security as a hard requirement, not
+an afterthought. Apply every rule below without exception.
+
+## Secrets
+- All API keys, tokens, and passwords come from environment variables only.
+- Never write secrets into source code, tests, or comments.
+- Verify `.env` files are gitignored before committing anything.
+
+## Database
+- Never concatenate user input into SQL strings. Use parameterized queries
+  or the ORM exclusively.
+- If Supabase is used: every `create table` is immediately followed by
+  `enable row level security`, plus policies restricting rows to their
+  owner (`auth.uid()`) where applicable.
+- Never disable RLS for development convenience.
+- Service role keys stay on the server side.
+
+## Authentication
+- Hash passwords with bcrypt or argon2id. Plain text, MD5, and SHA-1 are
+  forbidden.
+- Login errors must not reveal whether an email exists.
+- Apply rate limiting to authentication endpoints.
+
+## Input & Output
+- Validate all user input on the server: type, length, format.
+- Never trust client-side validation alone.
+- No `eval()`, `new Function()`, or `innerHTML` with user-generated
+  content.
+- Show generic error messages to users; keep details in server logs.
+- File uploads: validate type and size, store with unique names.
+
+## Dependencies
+- Respect the lockfile; no silent dependency upgrades.
+- Before installing any package, verify it exists on the official registry
+  (guard against hallucinated / slopsquatted names).
+
+## Before you call any feature "done"
+- Confirm RLS policies exist for every new table.
+- Confirm no secret appears in the diff.
+- Remind the user to run the Security Pass checklist in CLAUDE.md before
+  deploying.
