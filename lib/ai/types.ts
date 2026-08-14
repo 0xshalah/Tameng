@@ -12,11 +12,23 @@ export interface SecurityToggles {
   hasFileUploads: boolean;
 }
 
-export interface UserStory {
-  role: string;
-  want: string;
-  soThat: string;
+export interface FunctionalRequirement {
+  id: string;
+  statement: string;
+  acceptance: string[];
   priority: "P1" | "P2" | "P3";
+}
+
+export interface DataEntity {
+  entity: string;
+  keyFields: string;
+  access: string;
+}
+
+export interface Milestone {
+  name: string;
+  goal: string;
+  items: string[];
 }
 
 export interface PrdDocument {
@@ -24,15 +36,16 @@ export interface PrdDocument {
   summary: string;
   problem: string;
   targetUsers: string[];
-  userStories: UserStory[];
-  moscow: {
-    must: string[];
-    should: string[];
-    could: string[];
-    wont: string[];
+  successMetrics: string[];
+  functionalRequirements: FunctionalRequirement[];
+  dataModel: DataEntity[];
+  nonFunctional: {
+    performance: string[];
+    security: string[];
+    privacy: string;
   };
-  dataAndPrivacy: string;
-  securityNotes: string[];
+  milestones: Milestone[];
+  openQuestions: string[];
   nonGoals: string[];
   demoMode: boolean;
 }

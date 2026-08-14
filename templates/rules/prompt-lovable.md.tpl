@@ -5,7 +5,8 @@ Tempel seluruh isi file ini sebagai prompt pertama kamu.
 ---
 
 Build the following application. Treat every security constraint below as
-non-negotiable requirements, not suggestions.
+non-negotiable MUST requirements aligned to OWASP Top 10:2025 — not
+suggestions.
 
 ## Product
 
@@ -18,7 +19,7 @@ Primary users: {{target_user}}.
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
 - Supabase (database + auth + storage)
-- Server-side validation for everything
+- Server-side validation for everything (Zod)
 
 ## Security requirements (hard constraints)
 
@@ -32,7 +33,7 @@ enabled — do not remove or weaken any policy.
 
 ## Definition of done
 
-1. Every feature from the PRD.md marked P1 works end to end.
+1. Every FR marked P1 in PRD.md works end to end AND passes its acceptance criteria.
 2. Every table has RLS active with owner-scoped policies.
 3. No secrets in the codebase.
-4. The Security Pass checklist in tasks.md is fully checked.
+4. The Security Pass checklist in tasks.md is fully checked before any real user touches the app.

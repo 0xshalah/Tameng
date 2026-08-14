@@ -3,6 +3,7 @@ import type { SecurityToggles } from "@/lib/ai/types";
 function header(idea: string): string {
   return `-- Tameng Build Pack — schema.sql
 -- Dibuat otomatis oleh Tameng. Setiap tabel WAJIB punya RLS aktif.
+-- Pola policy: ((select auth.uid()) = user_id) — lebih aman & lebih cepat.
 -- Ide aplikasi: ${idea.slice(0, 120)}
 
 create or replace function public.set_updated_at()
@@ -35,11 +36,13 @@ alter table public.profiles enable row level security;
 
 create policy "profiles: baca milik sendiri"
   on public.profiles for select
-  using (auth.uid() = id);
+  to authenticated
+  using ((select auth.uid()) = id);
 
 create policy "profiles: ubah milik sendiri"
   on public.profiles for update
-  using (auth.uid() = id);
+  to authenticated
+  using ((select auth.uid()) = id);
 
 create trigger profiles_updated_at
   before update on public.profiles
@@ -51,6 +54,7 @@ function attachmentsTable(): string {
   return `
 -- Metadata file yang diunggah user. File fisiknya di Supabase Storage;
 -- tabel ini mencatat kepemilikan supaya RLS bisa bekerja.
+-- Bucket storage: buat PRIVATE + policy storage.objects per bucket.
 create table if not exists public.attachments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -65,22 +69,26 @@ alter table public.attachments enable row level security;
 
 create policy "attachments: baca milik sendiri"
   on public.attachments for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 create policy "attachments: tambah milik sendiri"
   on public.attachments for insert
-  with check (auth.uid() = user_id);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
 
 create policy "attachments: hapus milik sendiri"
   on public.attachments for delete
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 `;
 }
 
 function paymentsTable(): string {
   return `
 -- Catatan transaksi. Status HANYA boleh berubah lewat webhook gateway
--- yang terverifikasi signature-nya — jangan pernah dari client.
+-- yang terverifikasi signature-nya (jalur server, bukan anon) — jangan
+-- pernah dari client.
 create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -96,11 +104,13 @@ alter table public.payments enable row level security;
 
 create policy "payments: baca milik sendiri"
   on public.payments for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 create policy "payments: buat milik sendiri"
   on public.payments for insert
-  with check (auth.uid() = user_id);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
 
 create trigger payments_updated_at
   before update on public.payments
@@ -111,8 +121,11 @@ create trigger payments_updated_at
 function coreTableHint(coreFeature: string): string {
   return `
 -- TODO: tabel inti untuk fitur "${coreFeature}".
--- Aturan Tameng: create table ... ; alter table ... enable row level security;
--- lalu policy akses (idealnya dibatasi ke pemilik data via auth.uid()).
+-- Aturan Tameng:
+--   create table ... (id uuid pk default gen_random_uuid(), user_id uuid not null, ...);
+--   alter table ... enable row level security;  (WAJIB, migration yang sama)
+--   policy: to authenticated using ((select auth.uid()) = user_id);
+-- Jangan pernah meninggalkan tabel tanpa policy — tanpa policy, akses ditolak penuh (deny by default).
 `;
 }
 
@@ -135,6 +148,7 @@ export function generateSchemaSql(
 --   select tablename, rowsecurity from pg_tables
 --   where schemaname = 'public';
 -- Semua tabel harus rowsecurity = true.
+-- Lalu uji sebagai anon: select harus menghasilkan 0 baris.
 `);
 
   return parts.join("\n");

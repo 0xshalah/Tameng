@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { loginWithGoogle } from "./actions";
+import { sanitizeNext } from "@/lib/sanitize";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -34,19 +35,20 @@ function GoogleMark() {
 }
 
 export default async function LoginPage(props: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
+  const { error, next } = await props.searchParams;
+  const safeNext = sanitizeNext(next ?? null);
+
   try {
     const supabase = await createServerSupabase();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (user) redirect("/account");
+    if (user) redirect(safeNext ?? "/generate");
   } catch {
     // env Supabase belum diset — tetap tampilkan halaman login
   }
-
-  const { error } = await props.searchParams;
 
   return (
     <div className="flex flex-1 items-center justify-center bg-white px-6">
@@ -64,6 +66,7 @@ export default async function LoginPage(props: {
           Biar riwayat generate dan Build Pack kamu tersimpan rapi.
         </p>
         <form action={loginWithGoogle} className="mt-6">
+          {safeNext && <input type="hidden" name="next" value={safeNext} />}
           <button
             type="submit"
             className="flex w-full items-center justify-center gap-3 rounded-md border border-cool bg-white px-5 py-3 text-base font-semibold text-ink transition-all duration-200 hover:bg-cloud hover:shadow-[0_4px_16px_-6px_rgba(21,15,35,0.2)]"

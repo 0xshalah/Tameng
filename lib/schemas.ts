@@ -27,25 +27,43 @@ export const prdSchema = z.object({
   summary: z.string().min(10),
   problem: z.string().min(10),
   targetUsers: z.array(z.string()).min(1).max(6),
-  userStories: z
+  successMetrics: z.array(z.string()).min(1).max(8),
+  functionalRequirements: z
     .array(
       z.object({
-        role: z.string(),
-        want: z.string(),
-        soThat: z.string(),
+        id: z.string().min(2).max(12),
+        statement: z.string().min(10),
+        acceptance: z.array(z.string()).min(1).max(8),
         priority: z.enum(["P1", "P2", "P3"]),
       }),
     )
     .min(1)
+    .max(15),
+  dataModel: z
+    .array(
+      z.object({
+        entity: z.string(),
+        keyFields: z.string(),
+        access: z.string(),
+      }),
+    )
     .max(12),
-  moscow: z.object({
-    must: z.array(z.string()),
-    should: z.array(z.string()),
-    could: z.array(z.string()),
-    wont: z.array(z.string()),
+  nonFunctional: z.object({
+    performance: z.array(z.string()),
+    security: z.array(z.string()),
+    privacy: z.string(),
   }),
-  dataAndPrivacy: z.string(),
-  securityNotes: z.array(z.string()),
+  milestones: z
+    .array(
+      z.object({
+        name: z.string(),
+        goal: z.string(),
+        items: z.array(z.string()).min(1),
+      }),
+    )
+    .min(1)
+    .max(6),
+  openQuestions: z.array(z.string()).max(10),
   nonGoals: z.array(z.string()),
 });
 

@@ -9,86 +9,137 @@ export interface RuleBlock {
 
 const baseline: RuleBlock = {
   id: "baseline",
-  claude: `## Aturan Dasar (berlaku selalu)
+  claude: `## Aturan Dasar — selaras OWASP Top 10:2025 (berlaku selalu)
 
-1. Secrets tidak pernah ditulis di kode; hanya lewat environment variable.
-2. File \`.env\` wajib masuk \`.gitignore\` — jangan pernah commit secret.
-3. Semua query database memakai API terparameterisasi atau ORM. DILARANG merangkai string SQL dari input user.
-4. Semua input user divalidasi di server: tipe, panjang, format.
-5. DILARANG memakai \`eval()\`, \`new Function()\`, atau \`innerHTML\` dengan konten dari user.
-6. Pesan error ke user harus generik; detail teknis hanya di log server.
-7. Versi dependency dikunci lewat lockfile; sebelum menginstal package apa pun, verifikasi keberadaannya di registry resmi (risiko slopsquatting).`,
-  cursor: `- Never write secrets in source code; environment variables only. Ensure .env files are gitignored.
-- Parameterized queries / ORM only; never concatenate user input into SQL.
-- Validate all user input on the server: type, length, format.
-- No eval(), no new Function(), no innerHTML with user-generated content.
-- Generic error messages to users; technical details in server logs only.
-- Respect the lockfile; verify a package exists on the official registry before installing it.`,
-  lovable: `Baseline security for the whole app: secrets only via environment variables; every database query parameterized; every user input validated on the server; no eval()/innerHTML with user content; generic error messages to users; dependencies pinned via lockfile.`,
+### A01 Broken Access Control — deny by default
+1. Setiap endpoint dan aksi memverifikasi SIAPA yang meminta dan APA haknya di sisi server, per request. Jangan pernah mengandalkan state UI.
+2. Akses data selalu dicek kepemilikannya (anti-IDOR): user A tidak boleh bisa membaca/mengubah data user B lewat manipulasi ID.
+3. Default-nya menolak; akses diberikan hanya lewat aturan eksplisit.
+
+### A05 Injection
+4. Semua query database memakai API terparameterisasi atau ORM. DILARANG merangkai string SQL dari input user.
+5. Semua output yang berasal dari user di-escape saat dirender. DILARANG \`eval()\`, \`new Function()\`, atau \`innerHTML\` dengan konten dari user.
+
+### A02 Security Misconfiguration
+6. Security headers aktif di produksi: CSP, HSTS, X-Frame-Options, X-Content-Type-Options.
+7. Tidak ada kredensial default, fitur debug, atau endpoint tak terpakai yang ikut terdeploy.
+
+### A03 Software Supply Chain
+8. Versi dependency dikunci lewat lockfile; sebelum menambah package baru, verifikasi keberadaannya di registry resmi (risiko slopsquatting).
+9. Jalankan audit dependency sebelum deploy; tolak temuan critical/high yang belum ditangani.
+
+### A04 Cryptographic Failures
+10. Secrets tidak pernah ditulis di kode; hanya lewat environment variable. File \`.env\` wajib masuk \`.gitignore\`.
+11. Semua trafik lewat HTTPS; jangan simpan data sensitif dalam bentuk plain text.
+
+### A09 Logging & Alerting Failures
+12. Catat kejadian keamanan penting (login gagal, penolakan akses, perubahan data sensitif). DILARANG menulis secret atau data pribadi ke log.
+
+### A10 Mishandling of Exceptional Conditions
+13. Pesan error ke pengguna harus generik; stack trace dan detail teknis hanya di log server.
+14. Kegagalan tidak boleh membuka akses lebih luas atau membocorkan data (fail secure).`,
+  cursor: `- Deny by default: verify identity + ownership server-side on every request (anti-IDOR); never trust UI state (A01).
+- Parameterized queries / ORM only; escape all user-derived output; no eval()/innerHTML with user content (A05).
+- Security headers on in production: CSP, HSTS, X-Frame-Options, nosniff (A02).
+- Lockfile pinned; verify package existence before installing (anti-slopsquatting); run dependency audit before deploy (A03).
+- Secrets via environment variables only; .env gitignored; HTTPS everywhere; no plaintext-sensitive storage (A04).
+- Log security events (failed login, denied access); never log secrets or personal data (A09).
+- Generic user-facing errors; stack traces in server logs only; failures must never widen access (A10).`,
+  lovable: `Apply OWASP Top 10:2025 baseline across the whole app: deny-by-default access control with server-side ownership checks on every request (anti-IDOR); all database queries parameterized and all user-derived output escaped (no eval/innerHTML); security headers enabled (CSP, HSTS, X-Frame-Options); dependencies pinned via lockfile and audited before deploy; secrets only via environment variables; log security events without secrets or personal data; generic error messages to users with stack traces kept server-side.`,
+};
+
+const nextjs: RuleBlock = {
+  id: "nextjs",
+  claude: `## Aturan Khusus Next.js
+
+1. Secrets hanya boleh disentuh di Server Components, Server Actions, dan route handlers. DILARANG menaruh secret di variabel berprefix \`NEXT_PUBLIC_\`.
+2. Semua input ke Server Actions divalidasi di server (mis. dengan Zod) sebelum dipakai — jangan percaya FormData mentah.
+3. Server actions dan route handlers yang mengubah data WAJIB memverifikasi autentikasi ulang; jangan andalkan "halaman sudah dilindungi UI".
+4. DILARANG \`dangerouslySetInnerHTML\` dengan konten apa pun yang bisa dipengaruhi pengguna.
+5. Halaman terproteksi dicek ulang di server (redirect bila tidak berhak) — bukan hanya disembunyikan di client.`,
+  cursor: `- Next.js: secrets only in Server Components / Server Actions / route handlers; never in NEXT_PUBLIC_ variables.
+- Validate every Server Action input server-side (e.g. Zod) before use.
+- Mutating server actions re-verify auth themselves; never rely on UI-level protection.
+- No dangerouslySetInnerHTML with user-influenced content.
+- Re-check access on the server for protected pages (redirect if unauthorized).`,
+  lovable: `Next.js rules: keep every secret out of the browser bundle (no NEXT_PUBLIC_ secrets); validate all inputs server-side; re-verify auth inside every mutating action; never use dangerouslySetInnerHTML with user content.`,
 };
 
 const auth: RuleBlock = {
   id: "auth",
-  claude: `## Autentikasi
+  claude: `## Autentikasi (A07 Authentication Failures)
 
 1. Password di-hash dengan bcrypt atau argon2id. DILARANG plain text, MD5, atau SHA-1.
-2. Endpoint login diberi rate limiting.
-3. Pesan gagal login tidak boleh membocorkan apakah email terdaftar atau tidak.
-4. Session memakai mekanisme resmi framework/library (mis. cookie httpOnly atau Supabase Auth).`,
-  cursor: `- Hash passwords with bcrypt or argon2id; plain text/MD5/SHA-1 forbidden.
-- Rate-limit authentication endpoints.
-- Login errors must not reveal whether an email is registered.
-- Use the framework's official session/auth mechanism (httpOnly cookies or Supabase Auth).`,
-  lovable: `Authentication security: hash passwords with bcrypt/argon2id only; rate-limit the login endpoint; login error messages must be identical whether or not the account exists; use Supabase Auth for sessions.`,
+2. Endpoint login diberi rate limiting; pertimbangkan lockout bertahap setelah percobaan berulang.
+3. Pesan gagal login harus identik antara email yang terdaftar dan yang tidak (anti-enumeration).
+4. Session memakai cookie httpOnly + Secure (atau mekanisme resmi framework seperti Supabase Auth).
+5. Logout benar-benar memutus session di server.
+6. Jika aplikasi memegang data sensitif, tawarkan/wajibkan MFA.`,
+  cursor: `- Hash passwords with bcrypt/argon2id; plain text/MD5/SHA-1 forbidden.
+- Rate-limit auth endpoints; add progressive lockout after repeated failures.
+- Login errors must be identical whether or not the account exists (anti-enumeration).
+- Sessions via httpOnly + Secure cookies or the framework's official auth (A07).
+- Logout invalidates the session server-side; MFA for sensitive data.`,
+  lovable: `Authentication hardening: bcrypt/argon2id password hashing only; rate-limited login with progressive lockout; identical generic error messages whether an account exists or not; secure httpOnly sessions; server-side logout invalidation.`,
 };
 
 const pii: RuleBlock = {
   id: "pii",
-  claude: `## Data Pribadi & UU PDP
+  claude: `## Data Pribadi & Supabase (A01/A04 + UU PDP)
 
 1. Kumpulkan data pribadi seminimal mungkin (data minimization).
-2. \`alter table ... enable row level security;\` langsung pada migration yang sama dengan \`create table\`.
-3. Setiap tabel berisi data user punya policy yang membatasi akses hanya untuk pemiliknya (\`auth.uid()\`).
-4. DILARANG mematikan RLS "supaya gampang di-dev".
-5. Service role key hanya dipakai di sisi server, tidak pernah dikirim ke browser.
-6. Ikuti CHECKLIST-UU-PDP.md sebelum launch: consent, hak hapus, notifikasi 72 jam.`,
+2. \`alter table ... enable row level security;\` WAJIB pada migration yang sama dengan \`create table\` — tidak ada tabel tanpa RLS.
+3. Pola policy kepemilikan: \`using ((select auth.uid()) = user_id)\` — bentuk (select auth.uid()) lebih aman dan lebih cepat.
+4. Policy ditujukan ke role \`authenticated\`, jangan biarkan \`anon\` mengandalkan RLS semata.
+5. DILARANG mematikan RLS "supaya gampang di-dev".
+6. Service role key hanya di sisi server; tidak pernah masuk bundle client atau \`NEXT_PUBLIC_\`.
+7. Jangan pernah memakai \`user_metadata\` sebagai dasar keputusan otorisasi (bisa diubah pengguna).
+8. Bucket storage bersifat private by default + policy per bucket; RPC/function database wajib punya pengecekan \`auth.uid()\`.
+9. Batasi CORS di pengaturan Supabase hanya ke origin aplikasi.
+10. Ikuti CHECKLIST-UU-PDP.md sebelum launch: consent, hak hapus, notifikasi 72 jam.`,
   cursor: `- Collect the minimum personal data necessary.
-- Enable RLS in the same migration that creates each table.
-- Every table holding user data must have owner-only policies (auth.uid()).
+- Enable RLS in the same migration that creates each table; no table without RLS.
+- Use the ownership pattern ((select auth.uid()) = user_id); target the authenticated role, never leave anon to RLS alone.
 - Never disable RLS for development convenience.
-- Service-role keys stay on the server; never shipped to the browser.
+- service_role key stays server-side; never in the client bundle or NEXT_PUBLIC_.
+- Never base authorization decisions on user_metadata (user-controllable).
+- Storage buckets private by default with per-bucket policies; database RPCs must check auth.uid(); restrict CORS to the app origin.
 - Follow CHECKLIST-UU-PDP.md before launch.`,
-  lovable: `Personal data handling (Indonesia UU PDP): minimize collected data; enable Row Level Security on every table and add owner-only policies using auth.uid(); never expose the service-role key to the client; follow the UU PDP checklist before launch.`,
+  lovable: `Personal data + Supabase (UU PDP aware): minimize collected data; every table ships with Row Level Security in the same migration using the pattern ((select auth.uid()) = user_id) targeted at the authenticated role; never expose the service-role key to the client; never authorize based on user_metadata; storage buckets private by default; restrict CORS to the app origin; follow the UU PDP checklist before launch.`,
 };
 
 const payments: RuleBlock = {
   id: "payments",
-  claude: `## Pembayaran
+  claude: `## Pembayaran (A08 Software/Data Integrity)
 
-1. Pakai payment gateway resmi (mis. Midtrans). DILARANG menyimpan data kartu sendiri.
-2. Webhook pembayaran wajib diverifikasi dengan signature dari gateway.
-3. Status pembayaran hanya berubah lewat webhook/callback terverifikasi, bukan dari client.`,
-  cursor: `- Use an official payment gateway (e.g. Midtrans); never store card data.
-- Verify webhook signatures from the gateway before processing.
-- Payment status changes only via verified webhook/callback, never from the client.`,
-  lovable: `Payments: integrate an official gateway (Midtrans) and never store card data; verify webhook signatures; update payment status only from verified webhook callbacks.`,
+1. Pakai payment gateway resmi (mis. Midtrans/Mayar). DILARANG menyimpan data kartu sendiri.
+2. Webhook pembayaran WAJIB diverifikasi signature-nya sebelum mengubah status apa pun.
+3. Status pembayaran hanya berubah lewat webhook/callback terverifikasi — tidak pernah dari client.
+4. Pakai idempotency key untuk operasi transaksi agar aman dari pemrosesan ganda.
+5. Catat setiap perubahan status pembayaran di log audit.`,
+  cursor: `- Use an official payment gateway (Midtrans/Mayar); never store card data.
+- Verify webhook signatures before any state change.
+- Payment status changes only via verified webhooks, never from the client (A08).
+- Use idempotency keys for transaction operations; audit-log every status change.`,
+  lovable: `Payments: official gateway only (Midtrans/Mayar), never store card data; verify webhook signatures; change payment status exclusively from verified webhooks; use idempotency keys and keep an audit log of status changes.`,
 };
 
 const uploads: RuleBlock = {
   id: "uploads",
   claude: `## Upload File
 
-1. Validasi tipe dan ukuran maksimum file sebelum disimpan.
+1. Validasi tipe (allowlist ekstensi/MIME) dan ukuran maksimum SEBELUM file disimpan.
 2. Simpan dengan nama unik (UUID); jangan pakai nama asli dari user.
-3. File yang diunggah tidak boleh bisa dieksekusi sebagai kode.`,
-  cursor: `- Validate file type and maximum size before storing uploads.
-- Store uploads under unique generated names (UUID), never the user-provided filename.
-- Uploaded files must never be executable as code.`,
-  lovable: `File uploads: validate type and max size before saving; store under unique UUID names; serve uploads with headers that prevent execution.`,
+3. File yang diunggah tidak boleh bisa dieksekusi sebagai kode; sajikan dengan header yang aman (mis. \`Content-Disposition\`).
+4. Jika ada budget, tambahkan pemindaian malware/basic sanity check untuk upload publik.`,
+  cursor: `- Validate file type (allowlist) and max size before storing.
+- Store uploads under unique generated names (UUID), never user-provided filenames.
+- Serve uploads with safe headers so they cannot execute as code; consider malware scanning for public uploads.`,
+  lovable: `File uploads: validate type and size before saving; store under UUID names; serve with headers that prevent execution; consider malware scanning for publicly served uploads.`,
 };
 
 export function collectBlocks(toggles: SecurityToggles): RuleBlock[] {
-  const blocks: RuleBlock[] = [baseline];
+  const blocks: RuleBlock[] = [baseline, nextjs];
   if (toggles.hasLogin) blocks.push(auth);
   if (toggles.hasPersonalData) blocks.push(pii);
   if (toggles.hasPayments) blocks.push(payments);

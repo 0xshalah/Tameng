@@ -1,12 +1,52 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { askTamengAction, generatePrdAction } from "./actions";
+import { ArtifactPanel } from "./artifact-panel";
+import { Sidebar } from "./sidebar";
+import { UserMenu } from "@/app/components/user-menu";
 import { track } from "@/lib/analytics";
+import { createClient } from "@/lib/supabase/client";
 import type { PrdDocument, SecurityToggles } from "@/lib/ai/types";
 
-type Step = "idea" | "chat" | "security" | "preview";
+export interface WorkspaceState {
+  sessionId: string | null;
+  step: "empty" | "chat" | "security" | "done";
+  idea: string;
+  questions: string[];
+  answers: string[];
+  ready: boolean;
+  toggles: SecurityToggles;
+  prd: PrdDocument | null;
+  demoMode: boolean;
+  generationId: string | null;
+}
+
+const EMPTY_TOGGLES: SecurityToggles = {
+  hasLogin: false,
+  hasPersonalData: false,
+  hasPayments: false,
+  hasFileUploads: false,
+};
+
+const EMPTY_STATE: WorkspaceState = {
+  sessionId: null,
+  step: "empty",
+  idea: "",
+  questions: [],
+  answers: [],
+  ready: false,
+  toggles: EMPTY_TOGGLES,
+  prd: null,
+  demoMode: false,
+  generationId: null,
+};
+
+const SUGGESTIONS = [
+  "App booking lapangan futsal buat komunitas kampus",
+  "Platform jual prelo barang kampus, ada chat penjual-pembeli",
+  "Sistem kasir + laporan harian buat kedai kopi kecil",
+];
 
 const TOGGLE_ITEMS: { key: keyof SecurityToggles; label: string; hint: string }[] = [
   {
@@ -31,55 +71,85 @@ const TOGGLE_ITEMS: { key: keyof SecurityToggles; label: string; hint: string }[
   },
 ];
 
-const PRIORITY_STYLE: Record<string, string> = {
-  P1: "bg-lime text-ink",
-  P2: "bg-viol text-white",
-  P3: "bg-cool text-ink",
-};
+async function persistSession(st: WorkspaceState): Promise<string | null> {
+  const supabase = createClient();
+  if (!supabase) return st.sessionId;
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return st.sessionId;
+    const title = st.idea.slice(0, 48) || "Sesi baru";
+    if (st.sessionId) {
+      await supabase
+        .from("sessions")
+        .update({ state: st, title })
+        .eq("id", st.sessionId);
+      return st.sessionId;
+    }
+    const { data } = await supabase
+      .from("sessions")
+      .insert({ user_id: user.id, title, state: st })
+      .select("id")
+      .single();
+    return data?.id ?? null;
+  } catch {
+    return st.sessionId;
+  }
+}
 
 export function Generator() {
-  const [step, setStep] = useState<Step>("idea");
-  const [idea, setIdea] = useState("");
-  const [questions, setQuestions] = useState<string[]>([]);
-  const [answers, setAnswers] = useState<string[]>([]);
+  const [ws, setWs] = useState<WorkspaceState>(EMPTY_STATE);
   const [chatInput, setChatInput] = useState("");
-  const [ready, setReady] = useState(false);
-  const [toggles, setToggles] = useState<SecurityToggles>({
-    hasLogin: false,
-    hasPersonalData: false,
-    hasPayments: false,
-    hasFileUploads: false,
-  });
-  const [prd, setPrd] = useState<PrdDocument | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
-  const [generationId, setGenerationId] = useState<string | undefined>();
+  const [ideaInput, setIdeaInput] = useState("");
+  const [artifactOpen, setArtifactOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const [packEmail, setPackEmail] = useState("");
-  const [packStatus, setPackStatus] = useState<"idle" | "pending" | "ok" | "error">("idle");
-  const [packError, setPackError] = useState<string | null>(null);
   const flowStartRef = useRef<number | null>(null);
+  const streamEndRef = useRef<HTMLDivElement | null>(null);
 
-  function startIdea() {
+  useEffect(() => {
+    streamEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [ws.questions.length, ws.answers.length, ws.step, isPending]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sid = params.get("session");
+    if (!sid) return;
+    const supabase = createClient();
+    if (!supabase) return;
+
+    async function loadDeepLink() {
+      try {
+        const { data } = await supabase!
+          .from("sessions")
+          .select("state")
+          .eq("id", sid!)
+          .single();
+        if (data?.state) {
+          hydrate(data.state as WorkspaceState, sid!);
+        }
+      } catch {
+        // sesi tidak ditemukan / bukan milik user — abaikan
+      }
+    }
+
+    void loadDeepLink();
+    // hanya saat mount
+  }, []);
+
+  function hydrate(state: WorkspaceState, id: string) {
+    setWs({ ...state, sessionId: id });
     setError(null);
-    startTransition(async () => {
-      const res = await askTamengAction(
-        { ok: false },
-        { idea, answers: [] },
-      );
-      if (!res.ok) {
-        setError(res.error ?? "Ada yang salah. Coba lagi ya.");
-        return;
+    setArtifactOpen(Boolean(state.prd));
+  }
+
+  function commit(next: WorkspaceState) {
+    setWs(next);
+    void persistSession(next).then((id) => {
+      if (id && id !== next.sessionId) {
+        setWs((cur) => (cur.sessionId ? cur : { ...cur, sessionId: id }));
       }
-      track("flow_started", { idea_length: idea.trim().length });
-      flowStartRef.current = Date.now();
-      if (res.ready) {
-        setReady(true);
-        trackFlowCompleted(0);
-      } else if (res.question) {
-        setQuestions([res.question]);
-      }
-      setStep("chat");
     });
   }
 
@@ -90,458 +160,351 @@ export function Generator() {
     track("flow_completed", { turns_count: turns, duration_ms: durationMs });
   }
 
+  function startIdea(rawIdea: string) {
+    const idea = rawIdea.trim();
+    if (idea.length < 20 || isPending) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await askTamengAction({ ok: false }, { idea, answers: [] });
+      if (!res.ok) {
+        setError(res.error ?? "Ada yang salah. Coba lagi ya.");
+        return;
+      }
+      track("flow_started", { idea_length: idea.length });
+      flowStartRef.current = Date.now();
+      const next: WorkspaceState = {
+        ...EMPTY_STATE,
+        sessionId: ws.sessionId,
+        step: "chat",
+        idea,
+        questions: res.ready ? [] : res.question ? [res.question] : [],
+        ready: res.ready === true,
+      };
+      if (res.ready) trackFlowCompleted(0);
+      commit(next);
+    });
+  }
+
   function sendAnswer() {
     const answer = chatInput.trim();
     if (!answer || isPending) return;
     setError(null);
-    const nextAnswers = [...answers, answer];
-    setAnswers(nextAnswers);
+    const nextAnswers = [...ws.answers, answer];
     setChatInput("");
     startTransition(async () => {
       const res = await askTamengAction(
         { ok: false },
-        { idea, answers: nextAnswers },
+        { idea: ws.idea, answers: nextAnswers },
       );
       if (!res.ok) {
         setError(res.error ?? "Ada yang salah. Coba lagi ya.");
         return;
       }
-      if (res.ready) {
-        setReady(true);
-        trackFlowCompleted(nextAnswers.length);
-      } else if (res.question && nextAnswers.length < 8) {
-        setQuestions((q) => [...q, res.question!]);
-      } else {
-        setReady(true);
-      }
+      const ready =
+        res.ready === true ||
+        (res.question == null && nextAnswers.length >= 8);
+      const next: WorkspaceState = {
+        ...ws,
+        answers: nextAnswers,
+        questions:
+          ready || !res.question ? ws.questions : [...ws.questions, res.question],
+        ready,
+      };
+      if (ready) trackFlowCompleted(nextAnswers.length);
+      commit(next);
     });
   }
 
   function generate() {
     setError(null);
     track("security_toggles_set", {
-      toggle_count: Object.values(toggles).filter(Boolean).length,
+      toggle_count: Object.values(ws.toggles).filter(Boolean).length,
     });
     startTransition(async () => {
-      const res = await generatePrdAction({ idea, answers, toggles });
+      const res = await generatePrdAction({
+        idea: ws.idea,
+        answers: ws.answers,
+        toggles: ws.toggles,
+      });
       if (!res.ok || !res.prd) {
         setError(res.error ?? "Ada yang salah. Coba lagi ya.");
         return;
       }
-      const demo = res.demoMode ?? false;
-      setDemoMode(demo);
-      setGenerationId(res.generationId);
-      setPrd({ ...res.prd, demoMode: demo });
-      setStep("preview");
+      const next: WorkspaceState = {
+        ...ws,
+        step: "done",
+        prd: { ...res.prd, demoMode: res.demoMode ?? false },
+        demoMode: res.demoMode ?? false,
+        generationId: res.generationId ?? null,
+      };
+      setArtifactOpen(true);
+      commit(next);
     });
   }
 
   function reset() {
-    setStep("idea");
-    setIdea("");
-    setQuestions([]);
-    setAnswers([]);
+    setWs(EMPTY_STATE);
+    setIdeaInput("");
     setChatInput("");
-    setReady(false);
-    setToggles({
-      hasLogin: false,
-      hasPersonalData: false,
-      hasPayments: false,
-      hasFileUploads: false,
-    });
-    setPrd(null);
+    setArtifactOpen(false);
     setError(null);
+    window.history.replaceState(null, "", "/generate");
   }
 
-  async function downloadPack(e: React.FormEvent) {
-    e.preventDefault();
-    if (!prd || packStatus === "pending") return;
-    setPackStatus("pending");
-    setPackError(null);
-    try {
-      const res = await fetch("/api/buildpack", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: packEmail,
-          idea,
-          answers,
-          toggles,
-          prd,
-          generationId,
-        }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        throw new Error(data?.error ?? "Download gagal. Coba lagi ya.");
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "tameng-buildpack.zip";
-      a.click();
-      URL.revokeObjectURL(url);
-      setPackStatus("ok");
-    } catch (err) {
-      setPackStatus("error");
-      setPackError(
-        err instanceof Error ? err.message : "Download gagal. Coba lagi ya.",
-      );
-    }
-  }
+  const showComposer = ws.step === "chat" && !ws.ready;
 
   return (
-    <div className="flex-1 bg-white">
-      <div className="mx-auto w-full max-w-[640px] px-6 py-16">
-        <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol">
-          Generator PRD
-        </p>
-        <h1 className="mt-3 font-display text-3xl font-medium leading-[1.25] tracking-tight text-ink sm:text-4xl">
-          Ceritakan idemu, biar Tameng yang nanya-nanya
-        </h1>
+    <div className="flex h-dvh flex-1 bg-white">
+      <Sidebar activeId={ws.sessionId} onNew={reset} onHydrate={hydrate} />
 
-        {step === "idea" && (
-          <div className="mt-10">
-            <label htmlFor="idea" className="text-base font-semibold text-ink">
-              Ide aplikasimu
-            </label>
-            <textarea
-              id="idea"
-              value={idea}
-              onChange={(e) => setIdea(e.target.value)}
-              maxLength={2000}
-              rows={5}
-              placeholder="Contoh: app booking lapangan futsal, ada login pelanggan dan admin yang kelola jadwal..."
-              className="mt-3 w-full rounded-lg border border-cool bg-white p-4 text-base text-ink leading-relaxed outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
-            />
-            <div className="mt-2 flex items-center justify-between text-sm">
-              <span className={idea.length >= 1800 ? "font-semibold text-pink" : "text-muted-light"}>
-                {idea.length}/2000
-              </span>
-              {idea.trim().length > 0 && idea.trim().length < 20 && (
-                <span className="text-muted-light">Minimal 20 karakter ya</span>
-              )}
-            </div>
-            {error && <p className="mt-3 text-sm font-medium text-pink">{error}</p>}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center justify-between border-b border-cloud px-4 py-2 lg:hidden">
+          <span className="font-display text-sm font-bold text-ink">
+            TAMENG<span className="text-lime">.</span>
+          </span>
+          <div className="flex items-center gap-2">
+            <UserMenu compact align="right" />
             <button
-              onClick={startIdea}
-              disabled={isPending || idea.trim().length < 20}
-              className="mt-6 w-full rounded-md bg-night px-6 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
+              onClick={reset}
+              className="rounded-md bg-night px-3 py-1.5 text-xs font-bold uppercase tracking-[0.2px] text-white"
             >
-              {isPending ? "Tameng lagi baca..." : "Mulai"}
+              + Sesi Baru
             </button>
           </div>
-        )}
+        </div>
 
-        {step === "chat" && (
-          <div className="mt-10">
-            <div className="space-y-4">
-              <div className="flex justify-end">
-                <p className="max-w-[85%] rounded-xl bg-viol-deep px-4 py-3 text-base leading-relaxed text-white">
-                  {idea}
-                </p>
+        {ws.step === "empty" ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-6">
+            <p className="font-display text-2xl font-medium tracking-tight text-ink sm:text-3xl">
+              Mau bikin apa hari ini?
+            </p>
+            <p className="mt-2 max-w-md text-center text-base leading-relaxed text-muted-light">
+              Ceritakan ide aplikasimu. Tameng bakal tanya-tanya balik, terus
+              nyusun PRD + Build Pack keamanan buat kamu.
+            </p>
+            <div className="mt-8 w-full max-w-2xl">
+              <textarea
+                value={ideaInput}
+                onChange={(e) => setIdeaInput(e.target.value)}
+                maxLength={2000}
+                rows={4}
+                placeholder="Contoh: app booking lapangan futsal, ada login pelanggan dan admin yang kelola jadwal..."
+                className="w-full rounded-xl border border-cool bg-white p-4 text-base leading-relaxed text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
+              />
+              <div className="mt-2 flex items-center justify-between">
+                <span
+                  className={`text-sm ${ideaInput.length >= 1800 ? "font-semibold text-pink" : "text-muted-light"}`}
+                >
+                  {ideaInput.length}/2000
+                </span>
+                <button
+                  onClick={() => startIdea(ideaInput)}
+                  disabled={isPending || ideaInput.trim().length < 20}
+                  className="rounded-md bg-night px-6 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
+                >
+                  {isPending ? "Tameng lagi baca..." : "Kirim ke Tameng"}
+                </button>
               </div>
-              {questions.map((q, i) => (
-                <div key={i} className="space-y-4">
-                  <div className="flex justify-start">
-                    <p className="max-w-[85%] rounded-xl border border-cloud bg-soft px-4 py-3 text-base leading-relaxed text-ink">
-                      {q}
+              {error && (
+                <p className="mt-3 text-sm font-medium text-pink">{error}</p>
+              )}
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                {SUGGESTIONS.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setIdeaInput(s)}
+                    className="rounded-full border border-cloud bg-soft px-4 py-2 text-sm text-muted-light transition-colors hover:border-viol-mid hover:text-ink"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto">
+              <div className="mx-auto w-full max-w-[720px] px-6 py-8">
+                <div className="space-y-4">
+                  <div className="flex justify-end">
+                    <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-viol-deep px-4 py-3 text-base leading-relaxed text-white">
+                      {ws.idea}
                     </p>
                   </div>
-                  {answers[i] && (
-                    <div className="flex justify-end">
-                      <p className="max-w-[85%] rounded-xl bg-viol-deep px-4 py-3 text-base leading-relaxed text-white">
-                        {answers[i]}
+                  {ws.questions.map((q, i) => (
+                    <div key={i} className="space-y-4">
+                      <div className="flex justify-start">
+                        <p className="max-w-[85%] rounded-2xl border border-cloud bg-soft px-4 py-3 text-base leading-relaxed text-ink">
+                          {q}
+                        </p>
+                      </div>
+                      {ws.answers[i] && (
+                        <div className="flex justify-end">
+                          <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-viol-deep px-4 py-3 text-base leading-relaxed text-white">
+                            {ws.answers[i]}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {isPending && ws.step === "chat" && (
+                    <div className="flex justify-start">
+                      <p className="rounded-2xl border border-cloud bg-soft px-4 py-3 text-base text-muted-light">
+                        Tameng lagi mikir...
                       </p>
                     </div>
                   )}
-                </div>
-              ))}
-              {isPending && (
-                <div className="flex justify-start">
-                  <p className="rounded-xl border border-cloud bg-soft px-4 py-3 text-base text-muted-light">
-                    Tameng lagi mikir...
-                  </p>
-                </div>
-              )}
-            </div>
 
-            {!ready && (
-              <form
-                className="mt-6 flex gap-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendAnswer();
-                }}
-              >
-                <input
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="Jawab di sini..."
-                  disabled={isPending}
-                  className="w-full rounded-md border border-cool bg-white px-3 py-2.5 text-base text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
-                />
-                <button
-                  type="submit"
-                  disabled={isPending || !chatInput.trim()}
-                  className="shrink-0 rounded-md bg-night px-5 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
-                >
-                  Kirim
-                </button>
-              </form>
-            )}
-
-            {ready && (
-              <button
-                onClick={() => setStep("security")}
-                className="mt-8 w-full rounded-md bg-night px-6 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
-              >
-                Lanjut ke Security Interview
-              </button>
-            )}
-
-            {error && <p className="mt-3 text-sm font-medium text-pink">{error}</p>}
-          </div>
-        )}
-
-        {step === "security" && (
-          <div className="mt-10">
-            <p className="text-base leading-relaxed text-muted-light">
-              Empat pertanyaan cepat — jawabanmu menentukan aturan keamanan apa
-              yang masuk ke PRD.
-            </p>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {TOGGLE_ITEMS.map((item) => {
-                const active = toggles[item.key];
-                return (
-                  <button
-                    key={item.key}
-                    role="switch"
-                    aria-checked={active}
-                    onClick={() =>
-                      setToggles((t) => ({ ...t, [item.key]: !t[item.key] }))
-                    }
-                    className={`rounded-xl border p-5 text-left transition-all duration-200 ${
-                      active
-                        ? "border-viol bg-soft shadow-[0_4px_16px_-6px_rgba(66,32,130,0.25)]"
-                        : "border-cool bg-white hover:border-viol-mid"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="text-base font-semibold text-ink">
-                        {item.label}
-                      </span>
-                      <span
-                        className={`mt-0.5 inline-block h-3 w-3 shrink-0 rounded-full ${active ? "bg-lime" : "bg-cool"}`}
-                      />
+                  {ws.step === "security" && (
+                    <div className="rounded-2xl border border-cloud bg-soft p-6">
+                      <p className="font-display text-lg font-medium text-ink">
+                        Security interview — 4 pertanyaan cepat
+                      </p>
+                      <p className="mt-1 text-sm text-muted-light">
+                        Jawabanmu menentukan aturan keamanan yang masuk ke PRD
+                        dan Build Pack.
+                      </p>
+                      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                        {TOGGLE_ITEMS.map((item) => {
+                          const active = ws.toggles[item.key];
+                          return (
+                            <button
+                              key={item.key}
+                              role="switch"
+                              aria-checked={active}
+                              onClick={() =>
+                                setWs((w) => ({
+                                  ...w,
+                                  toggles: {
+                                    ...w.toggles,
+                                    [item.key]: !w.toggles[item.key],
+                                  },
+                                }))
+                              }
+                              className={`rounded-xl border p-4 text-left transition-all duration-200 ${
+                                active
+                                  ? "border-viol bg-white shadow-[0_4px_16px_-6px_rgba(66,32,130,0.25)]"
+                                  : "border-cool bg-white hover:border-viol-mid"
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <span className="text-sm font-semibold text-ink">
+                                  {item.label}
+                                </span>
+                                <span
+                                  className={`mt-0.5 inline-block h-3 w-3 shrink-0 rounded-full ${active ? "bg-lime" : "bg-cool"}`}
+                                />
+                              </div>
+                              <p className="mt-1.5 text-xs leading-relaxed text-muted-light">
+                                {item.hint}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button
+                        onClick={generate}
+                        disabled={isPending}
+                        className="mt-5 w-full rounded-md bg-night px-6 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
+                      >
+                        {isPending ? "Tameng lagi nulis PRD..." : "Generate PRD"}
+                      </button>
+                      {error && (
+                        <p className="mt-3 text-sm font-medium text-pink">
+                          {error}
+                        </p>
+                      )}
                     </div>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-light">
-                      {item.hint}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              onClick={generate}
-              disabled={isPending}
-              className="mt-8 w-full rounded-md bg-night px-6 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
-            >
-              {isPending ? "Tameng lagi nulis PRD..." : "Generate PRD"}
-            </button>
-            {error && <p className="mt-3 text-sm font-medium text-pink">{error}</p>}
-          </div>
-        )}
+                  )}
 
-        {step === "preview" && prd && (
-          <div className="mt-10">
-            {demoMode && (
-              <p className="mb-6 inline-block rounded-full bg-cool px-3 py-1 text-xs font-semibold uppercase tracking-[0.25px] text-ink">
-                Mode demo — sambungkan API key untuk hasil AI sungguhan
-              </p>
-            )}
-            <h2 className="font-display text-2xl font-medium tracking-tight text-ink">
-              {prd.title}
-            </h2>
-
-            <section className="mt-8">
-              <h3 className="text-lg font-semibold text-ink">Ringkasan</h3>
-              <p className="mt-2 leading-relaxed text-muted-light">{prd.summary}</p>
-            </section>
-
-            <section className="mt-8">
-              <h3 className="text-lg font-semibold text-ink">Masalah</h3>
-              <p className="mt-2 leading-relaxed text-muted-light">{prd.problem}</p>
-            </section>
-
-            <section className="mt-8">
-              <h3 className="text-lg font-semibold text-ink">Target pengguna</h3>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {prd.targetUsers.map((u) => (
-                  <span
-                    key={u}
-                    className="rounded-full bg-soft px-3 py-1 text-sm font-medium text-ink border border-cloud"
-                  >
-                    {u}
-                  </span>
-                ))}
-              </div>
-            </section>
-
-            <section className="mt-8">
-              <h3 className="text-lg font-semibold text-ink">User stories</h3>
-              <ul className="mt-3 space-y-3">
-                {prd.userStories.map((s, i) => (
-                  <li
-                    key={i}
-                    className="rounded-lg border border-cloud bg-soft p-4 leading-relaxed text-ink"
-                  >
-                    <span className={`mr-2 inline-block rounded px-2 py-0.5 text-[10px] font-bold ${PRIORITY_STYLE[s.priority]}`}>
-                      {s.priority}
-                    </span>
-                    Sebagai <strong>{s.role}</strong>, saya ingin{" "}
-                    <strong>{s.want}</strong>, sehingga {s.soThat}.
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="mt-8">
-              <h3 className="text-lg font-semibold text-ink">Prioritas MoSCoW</h3>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                {([
-                  ["Must", prd.moscow.must],
-                  ["Should", prd.moscow.should],
-                  ["Could", prd.moscow.could],
-                  ["Won't (untuk sekarang)", prd.moscow.wont],
-                ] as const).map(([label, items]) => (
-                  <div key={label} className="rounded-lg border border-cloud bg-soft p-4">
-                    <p className="text-sm font-bold uppercase tracking-[0.2px] text-viol">
-                      {label}
-                    </p>
-                    <ul className="mt-2 space-y-1 text-sm leading-relaxed text-muted-light">
-                      {items.map((it) => (
-                        <li key={it}>• {it}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="mt-8">
-              <h3 className="text-lg font-semibold text-ink">Data & privasi</h3>
-              <p className="mt-2 leading-relaxed text-muted-light">
-                {prd.dataAndPrivacy}
-              </p>
-            </section>
-
-            <section className="mt-8">
-              <h3 className="text-lg font-semibold text-ink">
-                Standar keamanan (tertanam otomatis)
-              </h3>
-              <ul className="mt-3 space-y-2">
-                {prd.securityNotes.map((n) => (
-                  <li key={n} className="flex gap-3 leading-relaxed text-ink">
-                    <span
-                      aria-hidden="true"
-                      className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-lime font-mono text-[10px] font-bold text-ink"
-                    >
-                      ✓
-                    </span>
-                    {n}
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="mt-8">
-              <h3 className="text-lg font-semibold text-ink">Non-goals</h3>
-              <ul className="mt-3 space-y-2">
-                {prd.nonGoals.map((n) => (
-                  <li key={n} className="flex gap-3 leading-relaxed text-muted-light">
-                    <span aria-hidden="true" className="mt-0.5 font-mono text-sm text-pink">
-                      ✕
-                    </span>
-                    {n}
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="mt-10 rounded-2xl border border-cloud bg-soft p-8">
-              <h3 className="font-display text-2xl font-medium tracking-tight text-ink">
-                Build Pack kamu siap
-              </h3>
-              <p className="mt-3 leading-relaxed text-muted-light">
-                7 file siap tempel: PRD.md, CLAUDE.md, .cursorrules, prompt
-                Lovable, schema.sql (dengan RLS), checklist task, dan
-                checklist UU PDP. Masukkan email untuk download.
-              </p>
-              {packStatus === "ok" ? (
-                <div className="mt-6 rounded-lg border border-cloud bg-white p-5">
-                  <span className="inline-block rounded-full bg-lime px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
-                    Terdownload
-                  </span>
-                  <p className="mt-3 text-base leading-relaxed text-ink">
-                    Cek folder download kamu, ekstrak ZIP-nya, dan baca
-                    tasks.md dulu sebelum mulai ngoding.
-                  </p>
+                  {ws.step === "done" && ws.prd && (
+                    <div className="rounded-2xl border border-cloud bg-soft p-6">
+                      <p className="font-display text-lg font-medium text-ink">
+                        PRD selesai ditulis
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-light">
+                        {ws.prd.summary}
+                      </p>
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        <button
+                          onClick={() => setArtifactOpen(true)}
+                          className="rounded-md bg-night px-5 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
+                        >
+                          {artifactOpen ? "Artifact sudah terbuka" : "Lihat Artifact"}
+                        </button>
+                        <button
+                          onClick={reset}
+                          className="rounded-md border border-cool px-5 py-2.5 text-sm font-medium uppercase tracking-[0.2px] text-ink transition-colors hover:bg-white"
+                        >
+                          Sesi Baru
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <form
-                  onSubmit={downloadPack}
-                  className="mt-6 flex flex-col gap-3 sm:flex-row"
-                >
-                  <label htmlFor="pack-email" className="sr-only">
-                    Email
-                  </label>
-                  <input
-                    id="pack-email"
-                    type="email"
-                    required
-                    value={packEmail}
-                    onChange={(e) => setPackEmail(e.target.value)}
-                    placeholder="email kamu di sini"
-                    disabled={packStatus === "pending"}
-                    className="w-full rounded-md border border-cool bg-white px-3 py-2.5 text-base text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
-                  />
-                  <button
-                    type="submit"
-                    disabled={packStatus === "pending"}
-                    className="shrink-0 rounded-md bg-night px-5 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
-                  >
-                    {packStatus === "pending"
-                      ? "Menyiapkan..."
-                      : "Download Build Pack"}
-                  </button>
-                </form>
-              )}
-              {packStatus === "error" && packError && (
-                <p className="mt-3 text-sm font-medium text-pink" role="alert">
-                  {packError}
-                </p>
-              )}
-            </section>
-
-            <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/#waitlist"
-                className="rounded-md bg-night px-6 py-3 text-center text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
-              >
-                Join waitlist buat Build Pack penuh
-              </Link>
-              <button
-                onClick={reset}
-                className="rounded-md border border-cool px-6 py-3 text-center text-sm font-medium uppercase tracking-[0.2px] text-ink transition-colors hover:bg-soft"
-              >
-                Ulangi dari awal
-              </button>
+                <div ref={streamEndRef} />
+              </div>
             </div>
-          </div>
+
+            {(showComposer || ws.ready) && ws.step === "chat" && (
+              <div className="border-t border-cloud bg-white px-6 py-4">
+                <div className="mx-auto w-full max-w-[720px]">
+                  {ws.ready ? (
+                    <button
+                      onClick={() => commit({ ...ws, step: "security" })}
+                      className="w-full rounded-md bg-night px-6 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
+                    >
+                      Lanjut ke Security Interview
+                    </button>
+                  ) : (
+                    <form
+                      className="flex gap-3"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        sendAnswer();
+                      }}
+                    >
+                      <textarea
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            sendAnswer();
+                          }
+                        }}
+                        rows={1}
+                        placeholder="Ketik jawabanmu..."
+                        disabled={isPending}
+                        className="w-full resize-none rounded-xl border border-cool bg-white px-4 py-3 text-base text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isPending || !chatInput.trim()}
+                        className="shrink-0 self-end rounded-md bg-night px-5 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
+                      >
+                        Kirim
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
+
+      {ws.prd && artifactOpen && (
+        <ArtifactPanel
+          prd={ws.prd}
+          idea={ws.idea}
+          answers={ws.answers}
+          toggles={ws.toggles}
+          generationId={ws.generationId}
+          demoMode={ws.demoMode}
+          onClose={() => setArtifactOpen(false)}
+        />
+      )}
     </div>
   );
 }

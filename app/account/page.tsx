@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logout } from "@/app/login/actions";
+import { getActivePlan, getCatalogPlans } from "@/lib/plans";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -17,8 +18,21 @@ export default async function AccountPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect("/login?next=/account");
   }
+
+  const { data: sessions } = await supabase
+    .from("sessions")
+    .select("id, title, updated_at")
+    .order("updated_at", { ascending: false })
+    .limit(10);
+
+  const [catalog, activePlan] = await Promise.all([
+    getCatalogPlans(supabase),
+    getActivePlan(supabase, user.id),
+  ]);
+  const currentPlan =
+    activePlan ?? catalog.find((p) => p.id === "free") ?? null;
 
   const avatarUrl =
     typeof user.user_metadata?.avatar_url === "string"
@@ -61,17 +75,71 @@ export default async function AccountPage() {
             </div>
           </div>
           <div className="mt-6 border-t border-cloud pt-6">
-            <p className="text-sm leading-relaxed text-muted-light">
-              Riwayat generate dan Build Pack kamu bakal tampil di sini —
-              fitur account penuh menyusul di fase berikutnya.
-            </p>
+            <p className="text-sm font-semibold text-ink">Riwayat generate</p>
+            {!sessions || sessions.length === 0 ? (
+              <p className="mt-2 text-sm leading-relaxed text-muted-light">
+                Belum ada sesi. Mulai dari{" "}
+                <Link href="/generate" className="font-semibold text-viol">
+                  generator
+                </Link>{" "}
+                — sesi kamu bakal tersimpan otomatis di sini.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {sessions.map((s) => (
+                  <li key={s.id}>
+                    <Link
+                      href={`/generate?session=${s.id}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-cloud bg-white px-4 py-2.5 text-sm text-ink transition-colors hover:border-viol-mid"
+                    >
+                      <span className="truncate">{s.title}</span>
+                      <span className="shrink-0 text-xs text-muted-light">
+                        {new Date(s.updated_at).toLocaleString("id-ID", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <div className="mt-6 flex gap-3">
+          <div className="mt-6 border-t border-cloud pt-6">
+            <p className="text-sm font-semibold text-ink">Paket kamu</p>
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-cloud bg-white px-4 py-3">
+              <div>
+                <p className="text-sm font-bold text-ink">
+                  {currentPlan?.name ?? "Gratis"}
+                </p>
+                <p className="mt-0.5 text-xs text-muted-light">
+                  {currentPlan?.id === "free"
+                    ? "Termasuk: Security Pack baseline, generator PRD, 3 Build Pack / 24 jam"
+                    : "Aktif — kelola tagihan lewat email provider pembayaran"}
+                </p>
+              </div>
+              {currentPlan?.id === "free" && (
+                <Link
+                  href="/#pricing"
+                  className="shrink-0 rounded-md bg-night px-4 py-2 text-xs font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
+                >
+                  Upgrade
+                </Link>
+              )}
+            </div>
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/generate"
               className="rounded-md bg-night px-5 py-2.5 text-center text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
             >
               Buka Generator
+            </Link>
+            <Link
+              href="/account/settings"
+              className="rounded-md border border-cool px-5 py-2.5 text-center text-sm font-medium uppercase tracking-[0.2px] text-ink transition-colors hover:bg-soft"
+            >
+              Pengaturan
             </Link>
             <form action={logout}>
               <button
