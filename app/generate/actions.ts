@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { getProvider } from "@/lib/ai/provider";
 import { withDb } from "@/lib/db";
 import { createClient } from "@/lib/supabase";
-import { answersSchema, ideaSchema, prdSchema, securityTogglesSchema } from "@/lib/schemas";
+import { answersSchema, documentContextSchema, ideaSchema, prdSchema, securityTogglesSchema } from "@/lib/schemas";
 import type { SecurityToggles } from "@/lib/ai/types";
 
 const DEFAULT_TOGGLES: SecurityToggles = {
@@ -36,17 +36,22 @@ const ANON_GENERATION_LIMIT = 1;
 
 export async function askTamengAction(
   _prev: ClarifyState,
-  payload: { idea: string; answers: string[] },
+  payload: { idea: string; answers: string[]; documentContext?: string },
 ): Promise<ClarifyState> {
   const idea = ideaSchema.safeParse({ idea: payload.idea });
   const answers = answersSchema.safeParse({ answers: payload.answers });
+  const documentContext = documentContextSchema.safeParse(payload.documentContext);
 
-  if (!idea.success || !answers.success) {
+  if (!idea.success || !answers.success || !documentContext.success) {
     return { ok: false, error: "Datanya belum lengkap. Cek lagi ya." };
   }
 
   const provider = getProvider();
-  const result = await provider.clarify(idea.data.idea, answers.data.answers);
+  const result = await provider.clarify(
+    idea.data.idea,
+    answers.data.answers,
+    documentContext.data,
+  );
 
   if (!result.ready && !result.question) {
     return { ok: false, error: "Generator error. Coba sekali lagi ya." };
@@ -59,15 +64,17 @@ export async function generatePrdAction(payload: {
   idea: string;
   answers: string[];
   toggles: Partial<SecurityToggles>;
+  documentContext?: string;
 }): Promise<GenerateState> {
   const idea = ideaSchema.safeParse({ idea: payload.idea });
   const answers = answersSchema.safeParse({ answers: payload.answers });
+  const documentContext = documentContextSchema.safeParse(payload.documentContext);
   const toggles = securityTogglesSchema.safeParse({
     ...DEFAULT_TOGGLES,
     ...(payload.toggles ?? {}),
   });
 
-  if (!idea.success || !answers.success || !toggles.success) {
+  if (!idea.success || !answers.success || !toggles.success || !documentContext.success) {
     return {
       ok: false,
       error:
@@ -112,6 +119,7 @@ export async function generatePrdAction(payload: {
     idea.data.idea,
     answers.data.answers,
     toggles.data,
+    documentContext.data,
   );
 
   const parsed = prdSchema.safeParse(raw);

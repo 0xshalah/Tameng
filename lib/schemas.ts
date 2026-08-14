@@ -32,6 +32,13 @@ export const answersSchema = z.object({
   answers: z.array(z.string().trim().max(500)).max(8),
 });
 
+export const documentContextSchema = z
+  .string()
+  .trim()
+  .min(40)
+  .max(12000)
+  .optional();
+
 export const securityTogglesSchema = z.object({
   hasLogin: z.boolean(),
   hasPersonalData: z.boolean(),

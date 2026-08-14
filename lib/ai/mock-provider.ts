@@ -28,9 +28,13 @@ export const mockProvider: AiProvider = {
     idea: string,
     answers: string[],
     toggles: SecurityToggles,
+    documentContext?: string,
   ): Promise<PrdDocument> {
     const targetUser = answers[0] ?? "pengguna umum";
     const coreFeature = answers[1] ?? "fitur utama aplikasi";
+    const sourceNote = documentContext
+      ? " Draft PRD yang diunggah telah dipakai sebagai konteks awal dan dirapikan kembali oleh Tameng."
+      : "";
 
     let seq = 0;
     const nextId = () => {
@@ -262,7 +266,7 @@ export const mockProvider: AiProvider = {
 
     return {
       title: `PRD — ${idea.slice(0, 60)}${idea.length > 60 ? "..." : ""}`,
-      summary: `Aplikasi ini lahir dari ide: "${idea}". Fokus versi pertama adalah ${coreFeature} untuk ${targetUser.toLowerCase()}. Dokumen ini mengikuti konvensi spec-driven development untuk AI agent: requirement bernomor (FR-xxx), acceptance criteria dalam pola EARS/Given-When-Then yang bisa dites mesin, milestone berurutan, dan penanda [NEEDS CLARIFICATION] untuk hal yang belum boleh diasumsikan.`,
+      summary: `Aplikasi ini lahir dari ide: "${idea}". Fokus versi pertama adalah ${coreFeature} untuk ${targetUser.toLowerCase()}.${sourceNote} Dokumen ini mengikuti konvensi spec-driven development untuk AI agent: requirement bernomor (FR-xxx), acceptance criteria dalam pola EARS/Given-When-Then yang bisa dites mesin, milestone berurutan, dan penanda [NEEDS CLARIFICATION] untuk hal yang belum boleh diasumsikan.`,
       problem: `${targetUser} membutuhkan cara yang lebih cepat dan sederhana untuk ${coreFeature.toLowerCase()} tanpa proses manual yang memakan waktu. Versi pertama harus membuktikan nilai ini dengan alur sesingkat mungkin.`,
       targetUsers: [targetUser],
       successMetrics: [

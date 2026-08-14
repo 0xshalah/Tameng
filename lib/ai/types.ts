@@ -59,10 +59,15 @@ export interface ClarifyResult {
 
 export interface AiProvider {
   readonly name: string;
-  clarify(idea: string, answers: string[]): Promise<ClarifyResult>;
+  clarify(
+    idea: string,
+    answers: string[],
+    documentContext?: string,
+  ): Promise<ClarifyResult>;
   generatePrd(
     idea: string,
     answers: string[],
     toggles: SecurityToggles,
+    documentContext?: string,
   ): Promise<PrdDocument>;
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { askTamengAction, generatePrdAction } from "./actions";
 import { ArtifactPanel } from "./artifact-panel";
 import { Sidebar } from "./sidebar";
+import { InputTools, type ImportedDocument } from "./input-tools";
 import { useToast } from "@/app/components/toast";
 import { UserMenu } from "@/app/components/user-menu";
 import { track } from "@/lib/analytics";
@@ -22,6 +23,7 @@ export interface WorkspaceState {
   prd: PrdDocument | null;
   demoMode: boolean;
   generationId: string | null;
+  document: ImportedDocument | null;
 }
 
 type IconName =
@@ -73,6 +75,7 @@ const EMPTY_STATE: WorkspaceState = {
   prd: null,
   demoMode: false,
   generationId: null,
+  document: null,
 };
 
 const DRAFT_KEY = "tameng-anonymous-draft";
@@ -117,6 +120,10 @@ function StagePill({ ws, pending }: { ws: WorkspaceState; pending: boolean }) {
       {label}
     </span>
   );
+}
+
+function DocumentContextBadge({ document, onClear }: { document: ImportedDocument; onClear: () => void }) {
+  return <div className="mx-1 mb-2 flex items-center gap-2 rounded-lg border border-lime/20 bg-lime/10 px-2.5 py-2 text-left"><Icon name="file" className="h-3.5 w-3.5 shrink-0 text-lime" /><span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-200">Konteks: {document.name}</span><span className="hidden text-[10px] text-zinc-500 sm:inline">{document.truncated ? "diringkas" : `${document.originalCharCount.toLocaleString("id-ID")} karakter`}</span><button type="button" onClick={onClear} aria-label={`Hapus konteks ${document.name}`} title="Hapus konteks dokumen" className="grid h-5 w-5 place-items-center rounded text-zinc-400 transition hover:bg-white/10 hover:text-white"><Icon name="close" className="h-3 w-3" /></button></div>;
 }
 
 function AgentActivity({ ws, pending }: { ws: WorkspaceState; pending: boolean }) {
@@ -255,6 +262,19 @@ export function Generator() {
     });
   }
 
+  function useDocument(document: ImportedDocument) {
+    const next = { ...ws, document };
+    commit(next);
+  }
+
+  function appendVoiceToIdea(transcript: string) {
+    setIdeaInput((current) => `${current}${current.trim() ? " " : ""}${transcript}`.slice(0, 2000));
+  }
+
+  function appendVoiceToChat(transcript: string) {
+    setChatInput((current) => `${current}${current.trim() ? " " : ""}${transcript}`.slice(0, 500));
+  }
+
   function trackFlowCompleted(turns: number) {
     const durationMs = flowStartRef.current ? Date.now() - flowStartRef.current : 0;
     track("flow_completed", { turns_count: turns, duration_ms: durationMs });
@@ -265,11 +285,11 @@ export function Generator() {
     if (idea.length < 20 || isPending) return;
     setError(null);
     startTransition(async () => {
-      const res = await askTamengAction({ ok: false }, { idea, answers: [] });
+      const res = await askTamengAction({ ok: false }, { idea, answers: [], documentContext: ws.document?.text });
       if (!res.ok) return setError(res.error ?? "Ada yang salah. Coba lagi ya.");
       track("flow_started", { idea_length: idea.length });
       flowStartRef.current = Date.now();
-      const next: WorkspaceState = { ...EMPTY_STATE, sessionId: ws.sessionId, step: "chat", idea, questions: res.ready ? [] : res.question ? [res.question] : [], ready: res.ready === true };
+      const next: WorkspaceState = { ...EMPTY_STATE, sessionId: ws.sessionId, document: ws.document, step: "chat", idea, questions: res.ready ? [] : res.question ? [res.question] : [], ready: res.ready === true };
       if (res.ready) trackFlowCompleted(0);
       commit(next);
     });
@@ -282,7 +302,7 @@ export function Generator() {
     const nextAnswers = [...ws.answers, answer];
     setChatInput("");
     startTransition(async () => {
-      const res = await askTamengAction({ ok: false }, { idea: ws.idea, answers: nextAnswers });
+      const res = await askTamengAction({ ok: false }, { idea: ws.idea, answers: nextAnswers, documentContext: ws.document?.text });
       if (!res.ok) return setError(res.error ?? "Ada yang salah. Coba lagi ya.");
       const ready = res.ready === true || (res.question == null && nextAnswers.length >= 8);
       const next: WorkspaceState = { ...ws, answers: nextAnswers, questions: ready || !res.question ? ws.questions : [...ws.questions, res.question], ready };
@@ -296,7 +316,7 @@ export function Generator() {
     setNeedsLogin(false);
     track("security_toggles_set", { toggle_count: Object.values(ws.toggles).filter(Boolean).length });
     startTransition(async () => {
-      const res = await generatePrdAction({ idea: ws.idea, answers: ws.answers, toggles: ws.toggles });
+      const res = await generatePrdAction({ idea: ws.idea, answers: ws.answers, toggles: ws.toggles, documentContext: ws.document?.text });
       if (!res.ok || !res.prd) {
         if (res.needsLogin) {
           saveDraftForLogin(ws);
@@ -367,8 +387,9 @@ export function Generator() {
                     <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-zinc-400 sm:text-base">Ceritakan idemu. Tameng akan memecah kebutuhan, menyalakan security pass, lalu menyusun PRD dan Build Pack yang siap dipakai.</p>
                     <form onSubmit={(event) => { event.preventDefault(); startIdea(ideaInput); }} className="mt-8 rounded-2xl border border-white/[0.13] bg-[#17151f] p-2 text-left shadow-[0_24px_80px_-30px_rgba(0,0,0,0.9)] transition focus-within:border-violet-300/60 focus-within:ring-4 focus-within:ring-violet-300/10">
                       <textarea value={ideaInput} onChange={(event) => setIdeaInput(event.target.value)} maxLength={2000} rows={4} placeholder="Contoh: app booking lapangan futsal dengan login pelanggan dan admin yang kelola jadwal…" className="w-full resize-none bg-transparent px-3 py-2 text-base leading-7 text-white outline-none placeholder:text-zinc-500" />
+                      {ws.document && <DocumentContextBadge document={ws.document} onClear={() => commit({ ...ws, document: null })} />}
                       <div className="flex items-center justify-between gap-3 px-2 pb-1">
-                        <div className="flex items-center gap-1"><button type="button" title="Lampiran segera tersedia" className="grid h-8 w-8 place-items-center rounded-lg text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"><Icon name="attach" className="h-4 w-4" /></button><span className="text-xs text-zinc-500">{ideaInput.length}/2000</span></div>
+                        <div className="flex items-center gap-1"><InputTools disabled={isPending} onTranscript={appendVoiceToIdea} onDocument={useDocument} /><span className="text-xs text-zinc-500">{ideaInput.length}/2000</span></div>
                         <button type="submit" disabled={isPending || ideaInput.trim().length < 20} className="inline-flex items-center gap-2 rounded-xl bg-lime px-4 py-2 text-sm font-bold text-ink transition hover:bg-[#d5ff70] disabled:cursor-not-allowed disabled:opacity-40">{isPending ? "Menganalisis…" : "Mulai"}<Icon name="arrow" className="h-4 w-4" /></button>
                       </div>
                     </form>
@@ -397,7 +418,7 @@ export function Generator() {
               </div>
             </div>
 
-            {(showComposer || ws.ready) && ws.step === "chat" && <div className="border-t border-white/[0.08] bg-[#111016]/95 px-4 py-3 sm:px-8 sm:py-4"><div className="mx-auto max-w-3xl">{ws.ready ? <button onClick={() => commit({ ...ws, step: "security" })} className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime px-5 py-3 text-sm font-bold text-ink transition hover:bg-[#d5ff70]">Lanjut ke security pass <Icon name="arrow" className="h-4 w-4" /></button> : <form onSubmit={(event) => { event.preventDefault(); sendAnswer(); }} className="rounded-2xl border border-white/[0.12] bg-[#1a1822] p-2 shadow-[0_16px_50px_-25px_rgba(0,0,0,0.9)] focus-within:border-violet-300/60"><textarea value={chatInput} onChange={(event) => setChatInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendAnswer(); } }} rows={1} placeholder="Balas Tameng…" disabled={isPending} className="max-h-32 w-full resize-none bg-transparent px-3 py-2 text-sm leading-6 text-white outline-none placeholder:text-zinc-500 sm:text-base" /><div className="flex items-center justify-between px-1"><div className="flex items-center gap-1"><button type="button" title="Lampiran segera tersedia" className="grid h-8 w-8 place-items-center rounded-lg text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200"><Icon name="attach" className="h-4 w-4" /></button><button type="button" title="Input suara segera tersedia" className="grid h-8 w-8 place-items-center rounded-lg text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200"><Icon name="mic" className="h-4 w-4" /></button><span className="hidden text-xs text-zinc-600 sm:inline">Enter untuk kirim · Shift + Enter untuk baris baru</span></div><button type="submit" disabled={isPending || !chatInput.trim()} aria-label="Kirim jawaban" className="grid h-9 w-9 place-items-center rounded-xl bg-lime text-ink transition hover:bg-[#d5ff70] disabled:cursor-not-allowed disabled:opacity-40"><Icon name="arrow" className="h-4 w-4" /></button></div></form>}</div></div>}
+            {(showComposer || ws.ready) && ws.step === "chat" && <div className="border-t border-white/[0.08] bg-[#111016]/95 px-4 py-3 sm:px-8 sm:py-4"><div className="mx-auto max-w-3xl">{ws.ready ? <button onClick={() => commit({ ...ws, step: "security" })} className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime px-5 py-3 text-sm font-bold text-ink transition hover:bg-[#d5ff70]">Lanjut ke security pass <Icon name="arrow" className="h-4 w-4" /></button> : <form onSubmit={(event) => { event.preventDefault(); sendAnswer(); }} className="rounded-2xl border border-white/[0.12] bg-[#1a1822] p-2 shadow-[0_16px_50px_-25px_rgba(0,0,0,0.9)] focus-within:border-violet-300/60">{ws.document && <DocumentContextBadge document={ws.document} onClear={() => commit({ ...ws, document: null })} />}<textarea value={chatInput} onChange={(event) => setChatInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendAnswer(); } }} rows={1} placeholder="Balas Tameng…" disabled={isPending} className="max-h-32 w-full resize-none bg-transparent px-3 py-2 text-sm leading-6 text-white outline-none placeholder:text-zinc-500 sm:text-base" /><div className="flex items-center justify-between px-1"><div className="flex items-center gap-1"><InputTools disabled={isPending} onTranscript={appendVoiceToChat} onDocument={useDocument} /><span className="hidden text-xs text-zinc-600 sm:inline">Enter untuk kirim · Shift + Enter untuk baris baru</span></div><button type="submit" disabled={isPending || !chatInput.trim()} aria-label="Kirim jawaban" className="grid h-9 w-9 place-items-center rounded-xl bg-lime text-ink transition hover:bg-[#d5ff70] disabled:cursor-not-allowed disabled:opacity-40"><Icon name="arrow" className="h-4 w-4" /></button></div></form>}</div></div>}
           </section>
           {ws.prd && artifactOpen && <ArtifactPanel prd={ws.prd} idea={ws.idea} answers={ws.answers} toggles={ws.toggles} generationId={ws.generationId} demoMode={ws.demoMode} onClose={() => setArtifactOpen(false)} />}
         </div>
