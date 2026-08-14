@@ -152,6 +152,26 @@ create index if not exists payments_user_idx
 create trigger payments_updated_at
   before update on public.payments
   for each row execute function public.set_updated_at();
+
+-- Idempotensi (pola Stripe): dedup request berside-effect.
+-- Klaim key dengan INSERT ... ON CONFLICT DO NOTHING di dalam transaksi
+-- yang sama dengan operasi bisnisnya; jangan SELECT-then-INSERT (race).
+create table if not exists public.idempotency_keys (
+  key text primary key,
+  response jsonb,
+  status text not null default 'processing'
+    constraint idempotency_status_valid
+    check (status in ('processing', 'completed')),
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
+);
+
+create index if not exists idempotency_keys_created_idx
+  on public.idempotency_keys (created_at);
+
+-- Bersihkan key lama secara berkala (jangan biarkan tumbuh tanpa batas):
+--   delete from public.idempotency_keys
+--   where created_at < now() - interval '24 hours';
 `;
 }
 
@@ -175,6 +195,17 @@ function coreTableHint(coreFeature: string, hasRoles: boolean): string {
 --
 -- WAJIB: index di kolom FK / filter utama, contoh:
 --   create index <tabel>_user_idx on public.<tabel> (user_id);
+--
+-- Konkurensi (anti double-booking / over-selling):
+--   1) unique constraint sebagai pertahanan pertama, contoh:
+--      constraint <tabel>_slot_unik unique (resource_id, slot_time)
+--   2) perubahan status kritis di dalam transaksi; kunci baris bila perlu:
+--      select ... for update; update ...; commit; (jaga agar tetap singkat)
+--   3) alternatif traffic tinggi: kolom version + update kondisional
+--      (update ... set version = version + 1 where id = ... and version = ...;
+--       rowcount 0 = ada yang mendahului -> retry/informasikan)
+--   4) update kuantitas selalu atomik: set sisa = sisa - 1 where sisa > 0
+--      (jangan read-modify-write — dua request paralel bisa over-selling)
 --
 -- Soft delete (bila data dibuat pengguna, mis. postingan/pesanan):
 --   tambah kolom deleted_at timestamptz — tandai, jangan drop;

@@ -37,15 +37,23 @@ const baseline: RuleBlock = {
 
 ### A10 Mishandling of Exceptional Conditions
 13. Pesan error ke pengguna harus generik; stack trace dan detail teknis hanya di log server.
-14. Kegagalan tidak boleh membuka akses lebih luas atau membocorkan data (fail secure).`,
-  cursor: `- Deny by default: verify identity + ownership server-side on every request (anti-IDOR); never trust UI state (A01).
+14. Kegagalan tidak boleh membuka akses lebih luas atau membocorkan data (fail secure).
+
+### Anti Mass-Assignment, SSRF, & Sumber Tak Terpercaya (OWASP API 2023)
+15. Setiap endpoint hanya menerima FIELD yang diizinkan (whitelist, mis. via skema validasi). DILARANG mem-bind body mentah langsung ke database — client tidak boleh menulis field terlarang seperti role/is_admin (anti mass-assignment / BOPLA).
+16. DILARANG melakukan fetch server-side ke URL yang berasal dari input pengguna tanpa validasi ketat/allowlist (anti-SSRF).
+17. Data yang datang dari API pihak ketiga diperlakukan sebagai INPUT TAK TERPERCAYA — validasi sama seperti input pengguna sebelum disimpan/dipakai.`,
+  cursor: `- Server-side ownership/authorization checks on every request (A01); deny-by-default (no trust of UI state).
 - Parameterized queries / ORM only; escape all user-derived output; no eval()/innerHTML with user content (A05).
+- Every endpoint accepts only whitelisted fields (schema-validated); never bind raw body to the database (anti mass-assignment/BOPLA).
+- No server-side fetch of user-supplied URLs without strict validation (SSRF).
+- Third-party API data is untrusted input; validate before use.
 - Security headers on in production: CSP, HSTS, X-Frame-Options, nosniff (A02).
 - Lockfile pinned; verify package existence before installing (anti-slopsquatting); run dependency audit before deploy (A03).
 - Secrets via environment variables only; .env gitignored; HTTPS everywhere; no plaintext-sensitive storage (A04).
 - Log security events (failed login, denied access); never log secrets or personal data (A09).
 - Generic user-facing errors; stack traces in server logs only; failures must never widen access (A10).`,
-  lovable: `Apply OWASP Top 10:2025 baseline across the whole app: deny-by-default access control with server-side ownership checks on every request (anti-IDOR); all database queries parameterized and all user-derived output escaped (no eval/innerHTML); security headers enabled (CSP, HSTS, X-Frame-Options); dependencies pinned via lockfile and audited before deploy; secrets only via environment variables; log security events without secrets or personal data; generic error messages to users with stack traces kept server-side.`,
+  lovable: `Apply OWASP Top 10:2025 plus API security essentials across the whole app: deny-by-default access control with server-side ownership checks; parameterized queries and escaped output (no eval/innerHTML); whitelisted request fields only (never bind raw body to the database); never fetch user-supplied URLs server-side; treat third-party API data as untrusted; security headers enabled; pinned dependencies; env-only secrets; security event logging without PII; generic error responses with stack traces kept server-side.`,
 };
 
 const nextjs: RuleBlock = {
@@ -81,16 +89,97 @@ const polaApi: RuleBlock = {
 5. Semua endpoint API mengembalikan error dalam satu bentuk konsisten: \`{ "error": { "code": "...", "message": "..." } }\` dengan status HTTP yang benar (400 input, 401/403 akses, 404 tidak ada, 409 konflik, 422 validasi, 429 rate limit, 500 server).
 6. DILARANG mengembalikan stack trace atau detail internal ke client, di environment apa pun.
 
+### Pagination & Listing
+1. Endpoint daftar TIDAK BOLEH mengembalikan semua baris tanpa batas. Wajib pagination dengan batas maksimum limit di server (mis. 100).
+2. Pilih pola per jenis daftar: OFFSET untuk daftar sederhana/jarang berubah; CURSOR untuk feed atau daftar besar yang sering berubah (stabil, tanpa duplikat/lompat). Konsisten per endpoint — jangan campur aduk.
+3. Nilai pagination dari client divalidasi; offset melewati ujung data mengembalikan daftar kosong dengan struktur yang sama — bukan error.
+
+### Sorting & Filtering
+4. Kolom dan arah sorting harus lewat WHITELIST di server; parameter di luar whitelist ditolak atau diabaikan — jangan pernah meneruskan nama kolom mentah ke query (risiko injeksi & kebocoran struktur).
+5. Filter dari client dipetakan eksplisit ke kondisi query yang diizinkan; tidak ada "filter bebas" ke kolom sembarangan.
+
+### Kontrak Error — RFC 9457 Problem Details
+6. Semua endpoint API yang gagal mengembalikan Problem Details sesuai **RFC 9457** (penerus RFC 7807): media type \`application/problem+json\` dengan field \`type\` (URI kelas error), \`title\` (ringkasan singkat), \`status\` (kode HTTP), dan \`detail\` (penjelasan kejadian ini). Contoh: \`{ "type": "https://app.example/errors/insufficient-funds", "title": "Saldo tidak cukup", "status": 422, "detail": "..." }\`.
+7. Gunakan status HTTP yang benar (400 input, 401/403 akses, 404 tidak ada, 409 konflik, 422 validasi, 429 rate limit, 500 server). DILARANG mengembalikan stack trace atau detail internal di \`detail\`, di environment apa pun.
+
+### Versioning & Kontrak
+8. API untuk pihak lain diberi versi di URL (\`/v1/...\`); perubahan breaking = versi baru — jangan mengubah skema diam-diam. Untuk API internal cukup sepakati satu bentuk kontrak dan jaga konsistensinya.
+
 ### Caching (bila perlu)
-7. Boleh pakai caching (Redis/Upstash/Cloudflare) untuk data read-heavy, tapi wajib ada strategi invalidasi yang jelas; data per-user di-cache dengan key per-user — jangan pernah menyajikan cache lintas pengguna untuk data pribadi.`,
-  cursor: `- List endpoints must paginate (server-enforced max limit, e.g. 100); never return unbounded rows.
-- Offset past the end returns an empty list with the same shape, not an error.
-- Sorting uses a server-side whitelist of columns/directions; unknown values rejected; never pass raw column names into queries.
-- Client filters map only to explicitly allowed conditions.
-- All API errors use one consistent shape { error: { code, message } } with proper HTTP status codes (400/401/403/404/409/422/429/500).
-- No stack traces or internal details in responses.
+9. Boleh pakai caching (Redis/Upstash/Cloudflare) untuk data read-heavy, tapi wajib ada strategi invalidasi yang jelas; data per-user di-cache dengan key per-user — jangan pernah menyajikan cache lintas pengguna untuk data pribadi.`,
+  cursor: `- List endpoints must paginate (server-enforced max limit); offset for simple lists, cursor for feeds/large volatile lists; never unbounded rows; offset past the end returns an empty list with the same shape.
+- Sorting uses a server-side whitelist of columns/directions; filters map only to explicitly allowed conditions; never pass raw column names into queries.
+- All API errors follow RFC 9457 Problem Details (application/problem+json: type/title/status/detail) with correct HTTP status codes (400/401/403/404/409/422/429/500); no stack traces in responses.
+- Versioned APIs (/v1/...) for anything consumed by others; breaking changes bump the version.
 - Cache only with explicit invalidation; per-user data uses per-user cache keys.`,
-  lovable: `Production API patterns: every list endpoint paginates with a server-enforced maximum limit; sorting restricted to a server-side whitelist of columns; filters limited to explicit allowed fields; all errors use a single consistent JSON shape with proper status codes and no stack traces; caching only with clear invalidation and per-user keys for personal data.`,
+  lovable: `Production API patterns: every list endpoint paginates with a server-enforced maximum limit (offset for simple lists, cursor for feeds/large volatile lists); sorting restricted to a server-side whitelist; filters limited to explicitly allowed fields; all errors follow RFC 9457 Problem Details (application/problem+json with type/title/status/detail) with correct status codes and no stack traces; versioned paths for external APIs; caching only with clear invalidation and per-user keys.`,
+};
+
+const polaKeandalan: RuleBlock = {
+  id: "pola-keandalan",
+  claude: `## Pola Keandalan — Idempotensi, Webhook, Retries (berlaku selalu)
+
+### Idempotency (wajib untuk POST berside-effect: pesanan, pembayaran, email)
+1. Endpoint yang memicu efek samping menerima header \`Idempotency-Key\` (UUID v4 dari client).
+2. Simpan key di tabel dedup yang punya unique constraint; klaim key dengan \`INSERT ... ON CONFLICT DO NOTHING\` DI DALAM transaksi yang sama dengan operasi bisnisnya ("first writer wins" — tanpa race SELECT-then-INSERT).
+3. Jika key sudah ada dan statusnya \`completed\`: kembalikan respons yang tersimpan (jangan proses ulang). Jika masih \`processing\`: kembalikan 409 agar client menunggu/polling — jangan dieksekusi dua kali.
+4. Bersihkan key lama secara berkala (mis. TTL 24 jam) — tabel dedup bukan log abadi.
+
+### Webhook (menerima notifikasi gateway pembayaran, dll.)
+5. Verifikasi signature WAJIB memakai SDK resmi provider (mis. \`constructEvent\`) — DILARANG meracik HMAC manual.
+6. Signature dihitung dari RAW BODY sebelum JSON di-parse; parse hanya setelah signature valid.
+7. Tolak event dengan timestamp lebih lama dari 5 menit (anti-replay).
+8. Simpan event-ID yang sudah diproses (tabel \`webhook_log\` unique); event duplikat → jawab 200 tanpa memproses ulang (provider memakai at-least-once delivery).
+9. Endpoint webhook tetap diberi rate limiting; jalur webhook dikecualikan dari CSRF middleware (keamanannya dari signature).
+10. Secret webhook hanya lewat env; saat rotasi, terima dua secret berbarengan selama masa transisi.
+
+### Retries & Background Jobs
+11. Panggilan eksternal yang gagal transient di-retry dengan exponential backoff + jitter; bedakan error transient (retry) vs permanen (jangan retry).
+12. Setiap background job HARUS idempoten — queue itu at-least-once; job bisa jalan dua kali tanpa kesalahan siapa pun.
+13. Pesan yang gagal berulang dikirim ke dead-letter (DLQ) untuk diselidiki — jangan biarkan memblokir antrean utama.`,
+  cursor: `- Endpoints with side effects require an Idempotency-Key header; claim keys atomically via INSERT ... ON CONFLICT DO NOTHING inside the same transaction; completed keys replay the stored response; processing keys return 409; TTL ~24h.
+- Webhooks: verify via the provider SDK (never hand-rolled HMAC); verify against the raw body before parsing; reject timestamps older than 5 minutes; dedupe by event ID (respond 200 to duplicates); rate-limit the endpoint; exclude from CSRF middleware; secrets env-only with overlapping rotation.
+- Retries use exponential backoff + jitter; distinguish transient vs permanent failures.
+- Every background job is idempotent (queues deliver at-least-once); poison messages go to a dead-letter queue, never blocking the main queue.`,
+  lovable: `Reliability patterns: side-effect endpoints require Idempotency-Key headers with an atomic dedupe insert inside the business transaction (replay stored responses for completed keys, 409 while processing); webhooks verified with the provider SDK against the raw body, rejecting events older than 5 minutes and deduplicating by event ID; retries use exponential backoff with jitter and distinguish transient from permanent failures; background jobs are idempotent with a dead-letter queue for poison messages.`,
+};
+
+const polaKonkurensi: RuleBlock = {
+  id: "pola-konkurensi",
+  claude: `## Pola Konkurensi — Anti Double-Booking & Race Condition (berlaku selalu)
+
+1. Sumber daya yang diperebutkan (slot booking, stok, kursi, kuota) WAJIB punya unique constraint di database sebagai pertahanan pertama — mis. unik per pasangan (resource_id, slot_time).
+2. Perubahan status kritis hanya terjadi dalam transaksi. Bila perlu mengunci baris: \`SELECT ... FOR UPDATE\` lalu update lalu commit — semuanya satu transaksi; jangan tahan kunci sambil melakukan pekerjaan berat.
+3. Untuk traffic tinggi, alternatif yang lebih skalabel: optimistic locking — tambah kolom \`version\`, update dengan \`UPDATE ... SET version = version + 1 WHERE id = ... AND version = ...\`; jika rowcount 0 berarti ada yang mendahului → retry sekali atau beri tahu pengguna.
+4. Update kuantitas selalu atomik: \`SET sisa = sisa - 1 WHERE sisa > 0\`. DILARANG pola read-modify-write (baca → hitung di aplikasi → tulis): dua request paralel akan sama-sama membaca nilai lama dan menyebabkan over-selling.
+5. Uji dengan dua request paralel yang memperebutkan unit terakhir — hanya satu yang boleh menang.`,
+  cursor: `- Contended resources (booking slots, stock, seats) must have a unique constraint as the first line of defense.
+- Critical status changes happen inside transactions; lock rows with SELECT ... FOR UPDATE when needed and keep locked sections tiny.
+- For high traffic use optimistic locking (version column + conditional UPDATE; rowcount 0 = retry or inform).
+- Quantity updates are atomic (SET sisa = sisa - 1 WHERE sisa > 0); never read-modify-write.
+- Test with two parallel requests fighting over the last unit — exactly one must win.`,
+  lovable: `Concurrency safety: unique constraints on contended resources (slots, stock, seats); critical status changes inside transactions with SELECT ... FOR UPDATE where needed; optimistic locking with a version column for high-traffic paths; atomic quantity updates (SET sisa = sisa - 1 WHERE sisa > 0) and never read-modify-write; verify with parallel-request tests that exactly one booking wins.`,
+};
+
+const produksi: RuleBlock = {
+  id: "produksi",
+  claude: `## Standar Produksi — 12-Factor (berlaku selalu)
+
+1. Semua konfigurasi lewat environment variable — tidak ada URL/credential/config yang di-hardcode di kode.
+2. Proses aplikasi stateless: state hidup di database/cache, bukan di memori proses — supaya aman direstart dan diskalakan.
+3. Log ditulis ke stdout dalam format terstruktur (JSON) dan TIDAK memuat PII atau secret; penyimpanan/rotasi log urusan platform.
+4. Sediakan endpoint kesehatan: \`/health\` (liveness) dan \`/health/ready\` (readiness — mengecek koneksi penting seperti database).
+5. Aplikasi berhenti dengan anggun (graceful shutdown): hentikan menerima request baru, selesaikan yang sedang berjalan, baru keluar — jangan memotong transaksi di tengah.
+6. Lingkungan dev/staging/prod harus sedekat mungkin (parity); satu-satunya perbedaan antar lingkungan adalah nilai env.
+7. Bila aplikasi membuka API untuk pihak ketiga: dokumentasikan kontraknya dengan OpenAPI (contract-first: kontrak disepakati dulu, kode menyusul) dan jangan tinggalkan endpoint usang/debug yang tak terdokumentasi.`,
+  cursor: `- All configuration via environment variables; nothing hardcoded.
+- Stateless processes: state lives in the database/cache, never in process memory.
+- Structured JSON logs to stdout with no PII or secrets.
+- Provide /health (liveness) and /health/ready (readiness with dependency checks).
+- Graceful shutdown: stop accepting new work, finish in-flight requests, then exit.
+- Dev/prod parity; environments differ only by env values.
+- Public APIs documented with OpenAPI (contract-first); no undocumented legacy/debug endpoints.`,
+  lovable: `Production standards (12-factor): env-only configuration; stateless processes; structured JSON logs to stdout without PII or secrets; /health and /health/ready endpoints; graceful shutdown; dev/prod parity; OpenAPI documentation for any externally consumed API and no undocumented endpoints.`,
 };
 
 const polaData: RuleBlock = {
@@ -222,7 +311,15 @@ const uploads: RuleBlock = {
 };
 
 export function collectBlocks(toggles: SecurityToggles): RuleBlock[] {
-  const blocks: RuleBlock[] = [baseline, nextjs, polaApi, polaData];
+  const blocks: RuleBlock[] = [
+    baseline,
+    nextjs,
+    polaApi,
+    polaKonkurensi,
+    polaKeandalan,
+    polaData,
+    produksi,
+  ];
   if (toggles.hasLogin) blocks.push(auth);
   if (toggles.hasRoles) blocks.push(rbac);
   if (toggles.hasPersonalData) blocks.push(pii);

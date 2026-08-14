@@ -41,7 +41,7 @@ const features = [
   {
     n: "02",
     title: "Keamanan level MUST — OWASP Top 10:2025",
-    body: "Semua aturan kami petakan ke kategori OWASP terbaru dan dikunci di level MUST — termasuk RBAC, pagination, sorting whitelist, kontrak error, sampai pola database produksi (soft delete, audit trail, index). Bonusnya: Security Pass berisi tes konkret kayak IDOR, injection payload, scan secrets, sampai audit dependency.",
+    body: "Semua aturan kami petakan ke kategori OWASP terbaru dan dikunci di level MUST — RBAC, RFC 9457, idempotency, webhook anti-replay, konkurensi anti race, sampai checklist produksi ala 12-factor. Bonusnya: Security Pass berisi tes konkret kayak IDOR, injection payload, scan secrets, sampai audit dependency.",
   },
   {
     n: "03",

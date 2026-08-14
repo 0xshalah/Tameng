@@ -61,6 +61,14 @@ terverifikasi lewat pengujian nyata, bukan asumsi.
 - [ ] Soft delete (bila dipakai): data yang ditandai hapus tidak muncul di query biasa dan policy RLS; permintaan hak hapus UU PDP tetap menghapus fisik.
 - [ ] Tidak ada resource publik ber-ID urut yang bisa ditebak (semua UUID).
 
+### Keandalan & Standar Internasional
+- [ ] Idempotensi: POST berside-effect dikirim dua kali dengan Idempotency-Key sama → hasil kedua identik (bukan duplikat); key berstatus processing → 409.
+- [ ] Webhook (bila ada): event dengan timestamp > 5 menit → ditolak; event-ID duplikat → diproses sekali saja; signature dihitung dari raw body sebelum parse.
+- [ ] Konkurensi: dua request paralel memperebutkan slot/stok terakhir → hanya SATU yang menang; tidak ada nilai negatif atau over-selling.
+- [ ] Bentuk error semua endpoint mengikuti RFC 9457 (application/problem+json dengan type/title/status/detail) dan kode status HTTP benar.
+- [ ] Mass assignment: client mengirim field terlarang (mis. role/is_admin) di body → field itu tidak tersimpan.
+- [ ] Produksi: /health dan /health/ready menjawab; log terstruktur tanpa PII/secret; seluruh konfigurasi lewat env; tidak ada endpoint debug/usang yang terbuka.
+
 ## Fase 4 — Checklist UU PDP
 
 - [ ] Selesaikan seluruh item di `CHECKLIST-UU-PDP.md` sebelum menerima pengguna nyata.

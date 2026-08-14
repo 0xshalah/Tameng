@@ -116,7 +116,9 @@ export const mockProvider: AiProvider = {
           "Sistem SHALL memproses pembayaran lewat gateway resmi tanpa menyimpan data kartu.",
         acceptance: [
           "WHEN pengguna checkout, THE SYSTEM SHALL mengarahkan ke payment gateway resmi (mis. Midtrans).",
-          "WHEN webhook pembayaran diterima, THE SYSTEM SHALL memverifikasi signature sebelum mengubah status.",
+          "WHEN webhook pembayaran diterima, THE SYSTEM SHALL memverifikasi signature (dari raw body) dan menolak event dengan timestamp lebih dari 5 menit.",
+          "WHEN event webhook dengan ID yang sama datang dua kali, THEN THE SYSTEM SHALL memprosesnya hanya sekali dan menjawab 200 untuk duplikatnya.",
+          "WHEN client mengirim ulang request pembayaran dengan Idempotency-Key yang sama, THEN THE SYSTEM SHALL mengembalikan hasil yang sama tanpa memproses dua kali.",
           "IF status pembayaran diubah langsung dari client, THEN THE SYSTEM SHALL menolak perubahan tersebut.",
         ],
         priority: "P2",
@@ -194,7 +196,7 @@ export const mockProvider: AiProvider = {
         : []),
       ...(toggles.hasPayments
         ? [
-            "MUST (A08 Integrity Failures): webhook pembayaran diverifikasi signature-nya; idempotency key untuk transaksi.",
+            "MUST (A08 Integrity Failures): webhook pembayaran diverifikasi signature-nya (raw body + tolak timestamp > 5 menit + dedup event-ID); idempotency key untuk request berside-effect.",
           ]
         : []),
       ...(toggles.hasRoles
@@ -276,6 +278,7 @@ export const mockProvider: AiProvider = {
           "Halaman utama termuat interaktif < 3 detik di jaringan 4G",
           "Operasi database inti < 500ms p95",
           "Semua kolom FK dan filter utama ter-index; kolom status punya check constraint nilai",
+          "Aksi perebutan sumber daya (slot/stok/kuota) aman dari race condition — diverifikasi dengan dua request paralel",
         ],
         security: securityNotes,
         privacy: toggles.hasPersonalData
