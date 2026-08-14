@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useToast } from "@/app/components/toast";
 import { UserMenu } from "@/app/components/user-menu";
@@ -44,6 +45,7 @@ export function Sidebar({
   const [collapsed, setCollapsed] = useState(() =>
     typeof window !== "undefined" && !mobile && window.localStorage.getItem("tameng-sidebar-collapsed") === "true",
   );
+  const router = useRouter();
   const showToast = useToast();
   const isCollapsed = !mobile && collapsed;
 
@@ -102,6 +104,19 @@ export function Sidebar({
     { label: "Aktivitas", icon: "clock" as IconName, active: false },
   ];
 
+  function navigate(label: string) {
+    if (label === "Workspace") {
+      router.push("/generate");
+      return;
+    }
+    if (isCollapsed) {
+      toggleCollapsed();
+      window.setTimeout(() => document.getElementById(label === "Cari sesi" ? "session-list" : "tameng-activity")?.scrollIntoView({ behavior: "smooth", block: "start" }), 220);
+      return;
+    }
+    document.getElementById(label === "Cari sesi" ? "session-list" : "tameng-activity")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
     <aside className={`group/sidebar relative flex h-full shrink-0 flex-col border-r border-white/[0.08] bg-[#111016] text-zinc-300 transition-[width] duration-200 ${isCollapsed ? "w-[76px]" : "w-[268px]"} ${mobile ? "w-[268px] shadow-2xl" : ""}`}>
       <div className={`border-b border-white/[0.08] pb-4 pt-5 ${isCollapsed ? "px-3" : "px-4"}`}>
@@ -120,14 +135,14 @@ export function Sidebar({
         {!isCollapsed && <p className="px-2 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-600">Navigasi</p>}
         <nav className={`${isCollapsed ? "space-y-2" : "mt-2 space-y-1"}`}>
           {navItems.map((item) => (
-            <button key={item.label} type="button" title={isCollapsed ? item.label : undefined} className={`flex w-full items-center rounded-lg text-left text-sm transition ${isCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2"} ${item.active ? "bg-white/[0.08] text-white" : "text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-300"}`}>
+            <button key={item.label} type="button" onClick={() => navigate(item.label)} title={isCollapsed ? item.label : undefined} className={`flex w-full items-center rounded-lg text-left text-sm transition ${isCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2"} ${item.active ? "bg-white/[0.08] text-white" : "text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-300"}`}>
               <Icon name={item.icon} className="h-4 w-4 shrink-0" />{!isCollapsed && item.label}
             </button>
           ))}
         </nav>
       </div>
 
-      {!isCollapsed && <div className="mt-5 min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+      {!isCollapsed && <div id="session-list" className="mt-5 min-h-0 flex-1 overflow-y-auto px-3 pb-4">
         <div className="flex items-center justify-between px-2"><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-600">Sesi terbaru</p>{sessions.length > 0 && <span className="text-[10px] text-zinc-600">{sessions.length}</span>}</div>
         <div className="mt-2">
           {!checked ? (

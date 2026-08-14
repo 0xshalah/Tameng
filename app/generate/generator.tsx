@@ -138,7 +138,7 @@ function AgentActivity({ ws, pending }: { ws: WorkspaceState; pending: boolean }
   ];
 
   return (
-    <section className="mx-auto mb-8 w-full max-w-3xl overflow-hidden rounded-2xl border border-white/[0.08] bg-[#14121d]/80 shadow-[0_20px_70px_-28px_rgba(0,0,0,0.7)]">
+    <section id="tameng-activity" className="mx-auto mb-8 w-full max-w-3xl overflow-hidden rounded-2xl border border-white/[0.08] bg-[#14121d]/80 shadow-[0_20px_70px_-28px_rgba(0,0,0,0.7)]">
       <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5">
           <span className="grid h-7 w-7 place-items-center rounded-lg bg-lime text-ink"><Icon name="spark" className="h-4 w-4" /></span>
@@ -192,6 +192,7 @@ export function Generator() {
   const [error, setError] = useState<string | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const flowStartRef = useRef<number | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
@@ -342,6 +343,7 @@ export function Generator() {
     saveToastRef.current = false;
     window.history.replaceState(null, "", "/generate");
     setMobileNavOpen(false);
+    setMoreOpen(false);
   }
 
   const showComposer = ws.step === "chat" && !ws.ready;
@@ -370,7 +372,7 @@ export function Generator() {
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
             {ws.prd && <button onClick={() => setArtifactOpen((value) => !value)} className="hidden items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.09] sm:flex"><Icon name="panel" className="h-3.5 w-3.5" /> Artifact</button>}
-            <button title="Aksi sesi lainnya" className="grid h-9 w-9 place-items-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-white"><Icon name="more" /></button>
+            <div className="relative"><button type="button" title="Aksi sesi lainnya" aria-label="Aksi sesi lainnya" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)} className="grid h-9 w-9 place-items-center rounded-lg text-zinc-400 transition hover:bg-white/[0.06] hover:text-white"><Icon name="more" /></button>{moreOpen && <div role="menu" className="absolute right-0 top-11 z-30 w-52 rounded-xl border border-white/10 bg-[#1a1822] p-1.5 shadow-2xl"><button type="button" role="menuitem" disabled={!ws.prd} onClick={() => { setArtifactOpen(Boolean(ws.prd)); setMoreOpen(false); }} className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-200 transition hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-40">{ws.prd ? "Buka/tutup artifact" : "Artifact belum tersedia"}</button><button type="button" role="menuitem" onClick={() => { saveDraftForLogin(ws); setMoreOpen(false); showToast("Draft disimpan di browser ini."); }} className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-200 transition hover:bg-white/[0.07]">Simpan draft lokal</button><button type="button" role="menuitem" onClick={() => { reset(); setMoreOpen(false); }} className="flex w-full items-center rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-200 transition hover:bg-white/[0.07]">Mulai sesi baru</button></div>}</div>
             <div className="hidden sm:block"><UserMenu compact align="right" /></div>
           </div>
         </header>
