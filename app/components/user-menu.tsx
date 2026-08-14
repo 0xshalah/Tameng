@@ -16,11 +16,13 @@ export function UserMenu({
   compact = false,
   align = "left",
   loggedOut = "button",
+  dropUp = false,
 }: {
   variant?: "light" | "dark";
   compact?: boolean;
   align?: "left" | "right";
   loggedOut?: "button" | "hidden";
+  dropUp?: boolean;
 }) {
   const [user, setUser] = useState<MenuUser | null>(null);
   const [checked, setChecked] = useState(false);
@@ -72,8 +74,15 @@ export function UserMenu({
         setOpen(false);
       }
     }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
     document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   async function doLogout() {
@@ -151,9 +160,9 @@ export function UserMenu({
       {open && (
         <div
           role="menu"
-          className={`absolute z-50 mt-2 w-60 rounded-xl border border-cloud bg-white p-1.5 shadow-[0_10px_30px_-10px_rgba(21,15,35,0.35)] ${
-            align === "right" ? "right-0" : "left-0"
-          }`}
+          className={`absolute z-50 w-60 rounded-xl border border-cloud bg-white p-1.5 shadow-[0_10px_30px_-10px_rgba(21,15,35,0.35)] ${
+            dropUp ? "bottom-full mb-2" : "mt-2"
+          } ${align === "right" ? "right-0" : "left-0"}`}
         >
           <div className="border-b border-cloud px-3 py-2.5">
             <p className="truncate text-sm font-semibold text-ink">{user.name}</p>

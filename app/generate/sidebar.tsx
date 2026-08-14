@@ -159,7 +159,7 @@ export function Sidebar({
         )}
       </div>
       <div className="border-t border-cloud p-3">
-        <UserMenu loggedOut="hidden" />
+        <UserMenu loggedOut="hidden" dropUp />
       </div>
     </aside>
   );
