@@ -3,7 +3,7 @@ import Link from "next/link";
 export function Logo() {
   return (
     <Link
-      href="#"
+      href="/"
       aria-label="Tameng — beranda"
       className="flex items-center gap-2"
     >
