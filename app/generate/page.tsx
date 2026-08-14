@@ -8,6 +8,8 @@ export const metadata: Metadata = {
     "Ceritakan ide aplikasimu, jawab beberapa pertanyaan, dan dapatkan PRD dengan standar keamanan tertanam.",
 };
 
+export const maxDuration = 300;
+
 export default function GeneratePage() {
   return (
     <ToastProvider>
