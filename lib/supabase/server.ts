@@ -12,6 +12,9 @@ export async function createServerSupabase() {
   const cookieStore = await cookies();
 
   return createServerClient(url, anonKey, {
+    auth: {
+      flowType: "pkce",
+    },
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -19,7 +22,10 @@ export async function createServerSupabase() {
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options),
+            cookieStore.set(name, value, {
+              ...options,
+              secure: process.env.NODE_ENV === "production",
+            }),
           );
         } catch {
           // dipanggil dari Server Component — aman diabaikan,

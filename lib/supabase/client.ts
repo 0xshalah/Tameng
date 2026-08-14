@@ -6,5 +6,9 @@ export function createClient() {
 
   if (!url || !anonKey) return null;
 
-  return createBrowserClient(url, anonKey);
+  return createBrowserClient(url, anonKey, {
+    auth: {
+      flowType: "pkce",
+    },
+  });
 }
