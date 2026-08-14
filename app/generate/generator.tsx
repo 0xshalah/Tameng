@@ -187,12 +187,14 @@ export function Generator() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const flowStartRef = useRef<number | null>(null);
-  const streamEndRef = useRef<HTMLDivElement | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const saveToastRef = useRef(false);
   const showToast = useToast();
 
   useEffect(() => {
-    streamEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const container = chatScrollRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
   }, [ws.questions.length, ws.answers.length, ws.step, isPending]);
 
   useEffect(() => {
@@ -355,7 +357,7 @@ export function Generator() {
 
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
           <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-[radial-gradient(circle_at_50%_-20%,rgba(106,95,193,0.18),transparent_35%),#0c0b10]">
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div ref={chatScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-8 sm:py-10">
                 <AgentActivity ws={ws} pending={isPending} />
                 {ws.step === "empty" ? (
@@ -390,7 +392,6 @@ export function Generator() {
                     {ws.step === "security" && <section className="rounded-2xl border border-violet-300/20 bg-[#17151f] p-5 shadow-[0_20px_56px_-30px_rgba(0,0,0,0.9)] sm:p-6"><div className="flex items-start gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime text-ink"><Icon name="shield" className="h-5 w-5" /></span><div><p className="font-display text-lg font-semibold text-white">Security pass</p><p className="mt-1 text-sm leading-6 text-zinc-400">Pilih konteks berisiko agar aturan Build Pack bisa disesuaikan dengan produkmu.</p></div></div><div className="mt-5 grid gap-2.5 sm:grid-cols-2">{TOGGLE_ITEMS.map((item) => { const active = ws.toggles[item.key]; return <button key={item.key} role="switch" aria-checked={active} onClick={() => setWs((current) => ({ ...current, toggles: { ...current.toggles, [item.key]: !current.toggles[item.key] } }))} className={`rounded-xl border p-3.5 text-left transition ${active ? "border-lime/50 bg-lime/10" : "border-white/[0.09] bg-white/[0.025] hover:border-violet-300/40"}`}><div className="flex items-start justify-between gap-3"><span className="text-sm font-semibold text-zinc-100">{item.label}</span><span className={`mt-0.5 grid h-5 w-5 place-items-center rounded-full border ${active ? "border-lime bg-lime text-ink" : "border-zinc-600 text-transparent"}`}><Icon name="check" className="h-3 w-3" /></span></div><p className="mt-1.5 text-xs leading-5 text-zinc-500">{item.hint}</p></button>; })}</div><button onClick={generate} disabled={isPending} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime px-5 py-3 text-sm font-bold text-ink transition hover:bg-[#d5ff70] disabled:opacity-50">{isPending ? "Menulis PRD…" : "Buat PRD & Build Pack"}<Icon name="arrow" className="h-4 w-4" /></button>{error && !needsLogin && <p className="mt-3 text-sm font-medium text-pink">{error}</p>}{needsLogin && <div className="mt-4 rounded-xl border border-violet-300/30 bg-violet-400/10 p-4"><p className="font-semibold text-white">Satu generate gratis sudah dipakai</p><p className="mt-1 text-sm leading-6 text-zinc-400">Masuk dengan Google atau email untuk melanjutkan workspace ini tanpa kehilangan konteks.</p><Link href="/login?next=/generate" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-sm font-semibold text-ink">Masuk untuk lanjut <Icon name="arrow" className="h-4 w-4" /></Link></div>}</section>}
 
                     {ws.step === "done" && ws.prd && <section className="rounded-2xl border border-lime/25 bg-gradient-to-br from-lime/10 to-violet-500/10 p-5 sm:p-6"><div className="flex items-start justify-between gap-4"><div><span className="inline-flex items-center gap-1.5 rounded-full bg-lime px-2.5 py-1 text-[11px] font-bold text-ink"><Icon name="check" className="h-3.5 w-3.5" /> ARTIFACT SIAP</span><h2 className="mt-3 font-display text-xl font-semibold text-white">{ws.prd.title}</h2><p className="mt-2 max-w-xl text-sm leading-6 text-zinc-300">{ws.prd.summary}</p></div><span className="hidden grid h-10 w-10 place-items-center rounded-xl border border-lime/20 bg-lime/10 text-lime sm:grid"><Icon name="file" className="h-5 w-5" /></span></div><div className="mt-5 flex flex-wrap gap-2.5"><button onClick={() => setArtifactOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-sm font-bold text-ink"><Icon name="panel" className="h-4 w-4" /> Buka artifact</button><button onClick={reset} className="rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-zinc-200 transition hover:bg-white/[0.08]">Sesi baru</button></div></section>}
-                    <div ref={streamEndRef} />
                   </div>
                 )}
               </div>
