@@ -10,6 +10,7 @@ export interface SecurityToggles {
   hasPersonalData: boolean;
   hasPayments: boolean;
   hasFileUploads: boolean;
+  hasRoles: boolean;
 }
 
 export interface FunctionalRequirement {

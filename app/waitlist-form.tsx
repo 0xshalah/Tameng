@@ -41,7 +41,7 @@ export function WaitlistForm({ source = "landing" }: { source?: string }) {
         required
         placeholder="email kamu di sini"
         autoComplete="email"
-        className="w-full rounded-md border border-cool bg-white px-3 py-2.5 text-base font-medium text-ink placeholder:text-muted-light outline-none focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
+        className="w-full rounded-md border border-cool bg-white px-3 py-2.5 text-base font-medium text-ink outline-none transition-colors duration-200 placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
       />
       <button
         type="submit"

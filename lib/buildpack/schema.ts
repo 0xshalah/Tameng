@@ -18,15 +18,20 @@ $$;
 `;
 }
 
-function profilesTable(hasLogin: boolean): string {
+function profilesTable(hasLogin: boolean, hasRoles: boolean): string {
   const intro = hasLogin
     ? "-- Profil pengguna, terhubung ke Supabase Auth."
     : "-- Tabel data pengguna (tanpa login; sesuaikan bila auth ditambahkan).";
+  const roleColumn = hasRoles
+    ? `
+  role text not null default 'user'
+    constraint profiles_role_valid check (role in ('user', 'admin')),`
+    : "";
   return `
 ${intro}
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  email text not null,
+  email text not null,${roleColumn}
   full_name text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -43,7 +48,29 @@ create policy "profiles: ubah milik sendiri"
   on public.profiles for update
   to authenticated
   using ((select auth.uid()) = id);
+${
+  hasRoles
+    ? `
+-- PENTING (RBAC): tidak ada policy yang memungkinkan pengguna mengubah
+-- kolom role-nya sendiri. Naikkan role hanya lewat SQL manual / jalur admin
+-- yang sah:
+--   update public.profiles set role = 'admin' where email = '<email kamu>';
 
+-- Helper cek admin (aman dipakai di policy lain):
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+`
+    : ""
+}
 create trigger profiles_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
@@ -81,6 +108,9 @@ create policy "attachments: hapus milik sendiri"
   on public.attachments for delete
   to authenticated
   using ((select auth.uid()) = user_id);
+
+create index if not exists attachments_user_idx
+  on public.attachments (user_id);
 `;
 }
 
@@ -89,12 +119,16 @@ function paymentsTable(): string {
 -- Catatan transaksi. Status HANYA boleh berubah lewat webhook gateway
 -- yang terverifikasi signature-nya (jalur server, bukan anon) — jangan
 -- pernah dari client.
+-- Perubahan status WAJIB ikut tercatat di tabel audit (lihat aturan
+-- Audit Trail pada file rules).
 create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   amount bigint not null,
   currency text not null default 'IDR',
-  status text not null default 'pending',
+  status text not null default 'pending'
+    constraint payments_status_valid
+    check (status in ('pending', 'paid', 'failed', 'refunded')),
   gateway_reference text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -112,21 +146,50 @@ create policy "payments: buat milik sendiri"
   to authenticated
   with check ((select auth.uid()) = user_id);
 
+create index if not exists payments_user_idx
+  on public.payments (user_id);
+
 create trigger payments_updated_at
   before update on public.payments
   for each row execute function public.set_updated_at();
 `;
 }
 
-function coreTableHint(coreFeature: string): string {
+function coreTableHint(coreFeature: string, hasRoles: boolean): string {
+  const adminHint = hasRoles
+    ? `\n-- RBAC: bila admin boleh mengelola data semua pengguna, tambah policy terpisah:
+--   create policy "...: admin baca semua" on public.<tabel> for select
+--     to authenticated using (public.is_admin());
+-- Jangan pernah membuat policy 'select untuk semua authenticated' tanpa filter\n-- kepemilikan kecuali memang data publik.\n`
+    : "";
   return `
 -- TODO: tabel inti untuk fitur "${coreFeature}".
 -- Aturan Tameng:
---   create table ... (id uuid pk default gen_random_uuid(), user_id uuid not null, ...);
+--   create table ... (id uuid pk default gen_random_uuid(), user_id uuid not null, ...,
+--     created_at timestamptz not null default now(),
+--     updated_at timestamptz not null default now());
 --   alter table ... enable row level security;  (WAJIB, migration yang sama)
 --   policy: to authenticated using ((select auth.uid()) = user_id);
+--   trigger updated_at (pakai public.set_updated_at seperti tabel lain).
 -- Jangan pernah meninggalkan tabel tanpa policy — tanpa policy, akses ditolak penuh (deny by default).
-`;
+--
+-- WAJIB: index di kolom FK / filter utama, contoh:
+--   create index <tabel>_user_idx on public.<tabel> (user_id);
+--
+-- Soft delete (bila data dibuat pengguna, mis. postingan/pesanan):
+--   tambah kolom deleted_at timestamptz — tandai, jangan drop;
+--   semua query & policy menyertakan: deleted_at is null.
+--   Catatan: permintaan HAPUS data pribadi (UU PDP) tetap hapus fisik.
+--
+-- Audit trail (bila ada pembayaran / data sensitif):
+--   create table <entity>_audit (
+--     id uuid pk default gen_random_uuid(),
+--     actor uuid references auth.users (id),
+--     entity_id uuid not null,
+--     old_value jsonb, new_value jsonb,
+--     created_at timestamptz not null default now());
+--   RLS: insert-only, tanpa update/delete.
+${adminHint}`;
 }
 
 export function generateSchemaSql(
@@ -136,10 +199,10 @@ export function generateSchemaSql(
 ): string {
   const parts = [header(idea)];
 
-  if (toggles.hasLogin || toggles.hasPersonalData) {
-    parts.push(profilesTable(toggles.hasLogin));
+  if (toggles.hasLogin || toggles.hasPersonalData || toggles.hasRoles) {
+    parts.push(profilesTable(toggles.hasLogin, toggles.hasRoles));
   }
-  parts.push(coreTableHint(coreFeature));
+  parts.push(coreTableHint(coreFeature, toggles.hasRoles));
   if (toggles.hasFileUploads) parts.push(attachmentsTable());
   if (toggles.hasPayments) parts.push(paymentsTable());
 

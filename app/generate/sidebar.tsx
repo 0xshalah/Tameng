@@ -95,7 +95,11 @@ export function Sidebar({
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-4">
         {!checked ? (
-          <p className="px-2 text-sm text-muted-light">Memuat riwayat...</p>
+          <div className="space-y-2 px-2 pt-2" aria-hidden="true">
+            <div className="h-9 animate-pulse rounded-md bg-cool/40" />
+            <div className="h-9 animate-pulse rounded-md bg-cool/30" />
+            <div className="h-9 animate-pulse rounded-md bg-cool/20" />
+          </div>
         ) : !userEmail ? (
           <div className="mx-2 rounded-lg border border-cloud bg-white p-4">
             <p className="text-sm font-semibold text-ink">

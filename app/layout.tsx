@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewTransition } from "react";
 import { JetBrains_Mono, Rubik, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
@@ -34,7 +35,7 @@ export default function RootLayout(props: LayoutProps<"/">) {
       className={`${spaceGrotesk.variable} ${rubik.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ink text-white">
-        {props.children}
+        <ViewTransition>{props.children}</ViewTransition>
       </body>
     </html>
   );

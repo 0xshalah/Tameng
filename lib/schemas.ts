@@ -20,6 +20,7 @@ export const securityTogglesSchema = z.object({
   hasPersonalData: z.boolean(),
   hasPayments: z.boolean(),
   hasFileUploads: z.boolean(),
+  hasRoles: z.boolean(),
 });
 
 export const prdSchema = z.object({

@@ -65,6 +65,87 @@ const nextjs: RuleBlock = {
   lovable: `Next.js rules: keep every secret out of the browser bundle (no NEXT_PUBLIC_ secrets); validate all inputs server-side; re-verify auth inside every mutating action; never use dangerouslySetInnerHTML with user content.`,
 };
 
+const polaApi: RuleBlock = {
+  id: "pola-api",
+  claude: `## Pola API Production-Ready (berlaku selalu)
+
+### Pagination & Listing
+1. Endpoint daftar TIDAK BOLEH mengembalikan semua baris tanpa batas. Wajib pagination (limit/offset atau cursor) dengan batas maksimum limit di server (mis. 100).
+2. Nilai pagination dari client divalidasi; offset melewati ujung data mengembalikan daftar kosong dengan struktur yang sama — bukan error.
+
+### Sorting & Filtering
+3. Kolom dan arah sorting harus lewat WHITELIST di server; parameter di luar whitelist ditolak atau diabaikan — jangan pernah meneruskan nama kolom mentah ke query (risiko injeksi & kebocoran struktur).
+4. Filter dari client dipetakan eksplisit ke kondisi query yang diizinkan; tidak ada "filter bebas" ke kolom sembarangan.
+
+### Kontrak Error
+5. Semua endpoint API mengembalikan error dalam satu bentuk konsisten: \`{ "error": { "code": "...", "message": "..." } }\` dengan status HTTP yang benar (400 input, 401/403 akses, 404 tidak ada, 409 konflik, 422 validasi, 429 rate limit, 500 server).
+6. DILARANG mengembalikan stack trace atau detail internal ke client, di environment apa pun.
+
+### Caching (bila perlu)
+7. Boleh pakai caching (Redis/Upstash/Cloudflare) untuk data read-heavy, tapi wajib ada strategi invalidasi yang jelas; data per-user di-cache dengan key per-user — jangan pernah menyajikan cache lintas pengguna untuk data pribadi.`,
+  cursor: `- List endpoints must paginate (server-enforced max limit, e.g. 100); never return unbounded rows.
+- Offset past the end returns an empty list with the same shape, not an error.
+- Sorting uses a server-side whitelist of columns/directions; unknown values rejected; never pass raw column names into queries.
+- Client filters map only to explicitly allowed conditions.
+- All API errors use one consistent shape { error: { code, message } } with proper HTTP status codes (400/401/403/404/409/422/429/500).
+- No stack traces or internal details in responses.
+- Cache only with explicit invalidation; per-user data uses per-user cache keys.`,
+  lovable: `Production API patterns: every list endpoint paginates with a server-enforced maximum limit; sorting restricted to a server-side whitelist of columns; filters limited to explicit allowed fields; all errors use a single consistent JSON shape with proper status codes and no stack traces; caching only with clear invalidation and per-user keys for personal data.`,
+};
+
+const polaData: RuleBlock = {
+  id: "pola-data",
+  claude: `## Pola Desain Database (berlaku selalu)
+
+### Index
+1. Setiap kolom yang sering dipakai di WHERE/JOIN/ORDER BY WAJIB punya index — terutama foreign key (mis. \`user_id\`) dan kolom filter utama. Tanpa index, query melambat drastis seiring data tumbuh.
+
+### UUID & Timestamps
+2. Primary key memakai \`uuid default gen_random_uuid()\`. DILARANG ID berurutan (1,2,3) untuk resource yang bisa diakses publik — mudah ditebak dan membocorkan skala bisnis.
+3. Setiap tabel punya \`created_at\` dan \`updated_at\` (dengan trigger) — dasar audit, sorting newest-first, dan debugging.
+
+### Soft Delete (untuk konten buatan pengguna)
+4. Untuk data yang dibuat pengguna (postingan, pesanan, tiket), gunakan soft delete: tandai dengan \`deleted_at timestamptz\`, jangan \`delete\` fisik — supaya bisa dipulihkan dan jejaknya utuh (pola Gmail Trash / Amazon order history).
+5. Semua query baca WAJIB memfilter \`deleted_at is null\`; policy RLS pun harus menyertakan kondisi ini.
+6. Pengecualian penting: bila pengguna memakai HAK HAPUS data pribadi (UU PDP), data tersebut justru harus dihapus FISIK permanen.
+
+### Audit Trail (WAJIB bila ada pembayaran atau data sensitif)
+7. Perubahan penting (status pembayaran, perubahan data pribadi, perubahan role) dicatat ke tabel audit: siapa, kapan, entity apa, nilai lama → nilai baru.
+8. Tabel audit hanya boleh INSERT — tidak boleh di-UPDATE atau di-DELETE oleh aplikasi.
+
+### Counter (bila ada like/follow/view)
+9. Jangan hitung \`COUNT(*)\` per request untuk angka populer; simpan counter terdenormalisasi (mis. \`likes_count\`) dan update secara atomik (\`set likes_count = likes_count + 1\`) atau lewat trigger.
+
+### Status
+10. Kolom status diberi check constraint berisi nilai yang diizinkan (mis. \`check (status in ('pending','paid','failed','refunded'))\`) — jangan biarkan string bebas masuk.`,
+  cursor: `- Index every foreign key and primary filter column; no unindexed hot columns.
+- UUIDs (gen_random_uuid) for public-facing primary keys; never sequential IDs.
+- Every table has created_at + updated_at (trigger-maintained).
+- User-generated content uses soft delete (deleted_at); all reads and RLS policies filter deleted_at is null; the UU PDP right-to-erasure still requires physical deletion.
+- Payments/sensitive changes log to an insert-only audit table (who, when, entity, old → new).
+- Popular counts use denormalized counters with atomic increments, not COUNT(*) per request.
+- Status columns carry a check constraint of allowed values.`,
+  lovable: `Database design patterns: index every foreign key and main filter column; use UUID primary keys and created_at/updated_at on every table; use soft delete (deleted_at) for user-generated content with deleted_at filtered everywhere (except physical deletion for UU PDP erasure requests); log payment/sensitive-data changes to an insert-only audit table; denormalize popular counters instead of COUNT per request; constrain status columns with check constraints.`,
+};
+
+const rbac: RuleBlock = {
+  id: "rbac",
+  claude: `## RBAC — Otorisasi Berbasis Peran (A01 Broken Access Control)
+
+1. Autentikasi menjawab "siapa kamu"; otorisasi menjawab "apa yang boleh kamu lakukan" — keduanya dicek terpisah, di server, per request.
+2. Role disimpan di database (kolom \`role\` pada profiles), BUKAN hanya di token atau state client. Keputusan otorisasi dibaca dari database/sumber terpercaya.
+3. Setiap route/aksi khusus peran (mis. admin) WAJIB memverifikasi role di server sebelum menyentuh data — jangan andalkan UI yang menyembunyikan tombol.
+4. Deny-by-default: jika role tidak dikenal atau kosong, tolak.
+5. DILARANG ada endpoint yang menerima nilai role dari request body/query lalu mempercayainya (anti role-escalation). Perubahan role hanya lewat alur admin yang sah.
+6. Uji selalu: akun pengguna biasa tidak boleh bisa memanggil endpoint admin, membaca data semua pengguna, atau mengubah role-nya sendiri.`,
+  cursor: `- Authentication = who you are; authorization = what you may do; verify both server-side on every request (A01).
+- Roles live in the database (profiles.role), never decided from client state or token claims alone.
+- Every role-gated route re-checks the role on the server before touching data; hiding UI is not protection.
+- Deny by default for unknown/empty roles; never accept role values from request payloads (anti role-escalation).
+- Always test: a normal user cannot hit admin endpoints, read other users' data, or change their own role.`,
+  lovable: `RBAC: store roles in the database (profiles.role); verify role server-side on every protected action; hide-UI is not a security control; never accept role values from the client; deny-by-default; test that a normal user cannot call admin endpoints or escalate their own role.`,
+};
+
 const auth: RuleBlock = {
   id: "auth",
   claude: `## Autentikasi (A07 Authentication Failures)
@@ -73,12 +154,14 @@ const auth: RuleBlock = {
 2. Endpoint login diberi rate limiting; pertimbangkan lockout bertahap setelah percobaan berulang.
 3. Pesan gagal login harus identik antara email yang terdaftar dan yang tidak (anti-enumeration).
 4. Session memakai cookie httpOnly + Secure (atau mekanisme resmi framework seperti Supabase Auth).
-5. Logout benar-benar memutus session di server.
-6. Jika aplikasi memegang data sensitif, tawarkan/wajibkan MFA.`,
+5. Verifikasi email diaktifkan; aksi sensitif (ubah email, pembayaran) hanya terbuka untuk akun yang sudah terverifikasi.
+6. Logout benar-benar memutus session di server.
+7. Jika aplikasi memegang data sensitif, tawarkan/wajibkan MFA.`,
   cursor: `- Hash passwords with bcrypt/argon2id; plain text/MD5/SHA-1 forbidden.
 - Rate-limit auth endpoints; add progressive lockout after repeated failures.
 - Login errors must be identical whether or not the account exists (anti-enumeration).
 - Sessions via httpOnly + Secure cookies or the framework's official auth (A07).
+- Enable email verification; keep sensitive actions (change email, payments) limited to verified accounts only.
 - Logout invalidates the session server-side; MFA for sensitive data.`,
   lovable: `Authentication hardening: bcrypt/argon2id password hashing only; rate-limited login with progressive lockout; identical generic error messages whether an account exists or not; secure httpOnly sessions; server-side logout invalidation.`,
 };
@@ -139,8 +222,9 @@ const uploads: RuleBlock = {
 };
 
 export function collectBlocks(toggles: SecurityToggles): RuleBlock[] {
-  const blocks: RuleBlock[] = [baseline, nextjs];
+  const blocks: RuleBlock[] = [baseline, nextjs, polaApi, polaData];
   if (toggles.hasLogin) blocks.push(auth);
+  if (toggles.hasRoles) blocks.push(rbac);
   if (toggles.hasPersonalData) blocks.push(pii);
   if (toggles.hasPayments) blocks.push(payments);
   if (toggles.hasFileUploads) blocks.push(uploads);

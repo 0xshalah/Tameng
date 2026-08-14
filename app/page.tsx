@@ -1,78 +1,100 @@
 import { Logo } from "./logo";
 import { Mascot } from "./mascot";
 import { NavUser } from "./components/nav-user";
+import { Reveal } from "./components/reveal";
 import { WaitlistForm } from "./waitlist-form";
 import Link from "next/link";
+
+const STANDARDS = [
+  "OWASP Top 10:2025",
+  "UU PDP No. 27/2022",
+  "EARS Requirements",
+  "Next.js + Supabase",
+];
 
 const stats = [
   {
     value: "98%",
     chip: "RENTAN",
     label:
-      "app bikinan AI ternyata punya minimal satu celah keamanan. Iya, sebanyak itu.",
+      "app hasil AI yang dipindai peneliti punya minimal satu celah keamanan.",
   },
   {
     value: "6x",
     chip: "LONJAKAN",
-    label:
-      "CVE yang berasal dari kode AI, cuma dalam dua bulan (data 2026).",
+    label: "CVE yang bersumber dari kode AI, hanya dalam dua bulan (2026).",
   },
   {
     value: "2%",
     chip: "DENDA",
     label:
-      "dari pendapatan tahunan kalau kena kasus UU PDP. Serius, nggak lucu.",
+      "dari pendapatan tahunan — sanksi maksimal pelanggaran UU PDP Indonesia.",
   },
-];
-
-const beforeItems = [
-  "RLS Supabase mati — data pelanggan bisa diintip siapa aja",
-  "API key nyelip di kode client, siap dipungut orang",
-  "Password dibandingin plain text. Ya gitu deh",
-  "Endpoint login bebas tanpa rate limiting",
-];
-
-const afterItems = [
-  "RLS nyala di semua tabel + policy khusus empunya data",
-  "Secrets aman di .env, kecek sebelum setiap commit",
-  "Password di-hash bcrypt/argon2, nggak disimpen mentah",
-  "Login & endpoint publik dipasangin rate limiting",
-  "Checklist Security Pass sebelum launch, tinggal centang",
 ];
 
 const features = [
   {
     n: "01",
-    title: "PRD yang beneran bisa dieksekusi AI",
-    body: "Ceritain idemu, nanti jadi spesifikasi rapi: user stories, prioritas, skema data. Bukan dokumen buat dipajang — tapi kontrak kerja buat AI agent kamu.",
+    title: "PRD standar spec-driven",
+    body: "PRD-nya bukan generik, lho. Requirement-nya bernomor (FR-ID), acceptance criteria-nya pakai pola EARS yang bisa dites, milestone-nya urut, dan bagian yang abu-abu ditandai [NEEDS CLARIFICATION] — jadi AI kamu nggak nebak-nebak sendiri.",
   },
   {
     n: "02",
-    title: "Aturan keamanan langsung tertanam",
-    body: "Rules OWASP + RLS Supabase otomatis masuk ke CLAUDE.md, .cursorrules, dan prompt Lovable. Jadi AI kamu ngoding pakai standar, bukan asal jalan.",
+    title: "Keamanan level MUST — OWASP Top 10:2025",
+    body: "Semua aturan kami petakan ke kategori OWASP terbaru dan dikunci di level MUST — termasuk RBAC, pagination, sorting whitelist, kontrak error, sampai pola database produksi (soft delete, audit trail, index). Bonusnya: Security Pass berisi tes konkret kayak IDOR, injection payload, scan secrets, sampai audit dependency.",
   },
   {
     n: "03",
-    title: "Checklist UU PDP, versi manusia",
-    body: "App kamu nyimpen data orang Indonesia? Tenang — ada checklist consent, hak hapus data, dan notifikasi 72 jam, ditulis pakai bahasa yang kamu ngerti.",
+    title: "Workspace ala ChatGPT",
+    body: "Nggak ada form kaku. Kamu ngobrol sama Tameng kayak sama teman yang kebetulan jago security — PRD-nya muncul di panel artifact, sesi kesimpen otomatis, bisa dibuka lagi kapan aja.",
   },
+  {
+    n: "04",
+    title: "Build Pack 7 file siap tempel",
+    body: "Dari satu sesi, kamu dapat 7 file siap pakai: PRD.md, CLAUDE.md, .cursorrules, prompt Lovable, schema.sql + RLS, tasks.md, sampai checklist UU PDP. Tinggal tempel, langsung jalan.",
+  },
+  {
+    n: "05",
+    title: "Checklist UU PDP, versi manusia",
+    body: "App kamu nyimpen data orang Indonesia? Tenang — ada checklist consent, hak hapus data, dan notifikasi 72 jam. Ditulis pakai bahasa manusia biasa, bukan bahasa pasal.",
+  },
+  {
+    n: "06",
+    title: "Akun Google & riwayat tersimpan",
+    body: "Sekali masuk pakai Google, semua sesi generate kamu kesinkron dan bisa dilanjut dari perangkat mana pun. Datamu? Bisa diekspor atau dihapus kapan aja — kamu pegang kendali.",
+  },
+];
+
+const beforeItems = [
+  "RLS Supabase mati — data pelanggan bisa diintip siapa saja",
+  "API key nyelip di kode client",
+  "Password dibandingin plain text",
+  "Endpoint login bebas tanpa rate limiting",
+];
+
+const afterItems = [
+  "RLS aktif di semua tabel + policy pemilik data (deny by default)",
+  "Secrets di .env, kecek otomatis sebelum commit",
+  "Password di-hash bcrypt/argon2",
+  "Rate limiting di login & endpoint publik",
+  "Security Pass berbasis OWASP Top 10:2025 sebelum launch",
 ];
 
 const steps = [
   {
     n: "01",
-    title: "Ceritain idemu",
-    body: "Satu paragraf cukup. Nanti Tameng nanya-nanya balik, kayak lagi ngobrol sama PM.",
+    title: "Ceritakan idemu",
+    body: "Ketik aja idemu di chat. Tameng bakal nanya-nanya balik kayak PM beneran — nggak asal tebak.",
   },
   {
     n: "02",
-    title: "Jawab 4 pertanyaan security",
-    body: "Ada login? Nyimpen data pribadi? Ada pembayaran? Ada upload file? Aturannya nyesuaikan sendiri, kamu tinggal lanjut.",
+    title: "Jawab 5 pertanyaan keamanan",
+    body: "Ada login? Data pribadi? Pembayaran? Upload file? Role admin? Cukup jawab itu — aturan dan schema-nya menyesuaikan sendiri.",
   },
   {
     n: "03",
-    title: "Tempel, terus build",
-    body: "Download Build Pack, tempel ke tool favoritmu, lanjut ngoding dengan standar keamanan dari baris pertama.",
+    title: "Ambil PRD + Build Pack",
+    body: "PRD muncul di panel artifact. Download Build Pack-nya, tempel ke Cursor, Claude Code, atau Lovable — mulai ngoding dengan tenang.",
   },
 ];
 
@@ -83,7 +105,7 @@ const faqs = [
   },
   {
     q: "Bedanya sama rules bawaan Cursor atau Claude Code apa?",
-    a: "Rules bawaan itu generik — dia nggak tahu app kamu nyimpen data apa, ada pembayaran atau nggak, kena regulasi apa. Tameng nyesuaikan aturan sama arsitektur app kamu, sampai ke policy RLS per tabel dan checklist UU PDP.",
+    a: "Rules bawaan itu generik — dia nggak tahu app kamu nyimpen data apa, ada pembayaran atau nggak, kena regulasi apa. Makanya Tameng nyusun aturan selaras OWASP Top 10:2025 dengan level MUST, disesuaikan arsitektur app kamu — sampai ke policy RLS per tabel, security headers, dan checklist UU PDP.",
   },
   {
     q: "Ini bisa gantiin audit security atau pentest?",
@@ -95,7 +117,7 @@ const faqs = [
   },
   {
     q: "Ide app-ku disimpan nggak?",
-    a: "Waitlist cuma nyimpen email kamu. Nanti waktu generatornya jalan, idemu diproses jadi spec dan nggak disimpen mentah di database kami. Sama kayak aturan yang kami wajibin ke app yang kamu bangun: data secukupnya aja.",
+    a: "Waitlist cuma nyimpen email kamu. Waktu generatornya jalan, idemu diproses jadi spec dan nggak disimpen mentah di database kami. Sama kayak aturan yang kami wajibin ke app yang kamu bangun: data secukupnya aja.",
   },
   {
     q: "Berapa harganya?",
@@ -108,10 +130,10 @@ const plans = [
     name: "Gratis",
     price: "Rp0",
     period: "selamanya",
-    tagline: "Buat ngerasain dulu",
+    tagline: "Buat icip-icip dulu",
     features: [
       "Security Pack baseline (CLAUDE.md + .cursorrules)",
-      "Generator PRD — lihat hasilnya dulu",
+      "Workspace chat + generator PRD demo",
       "3 Build Pack per 24 jam",
     ],
     cta: "Ambil Gratis",
@@ -124,10 +146,10 @@ const plans = [
     period: "sekali bayar",
     tagline: "Sekali bayar, milikmu selamanya",
     features: [
-      "Build Pack penuh 7 file — PRD oleh AI sungguhan",
+      "Build Pack penuh 7 file — PRD spec-driven",
+      "Aturan keamanan level MUST (OWASP Top 10:2025)",
       "schema.sql + RLS policies otomatis",
       "Checklist UU PDP per aplikasimu",
-      "Rules ikut update versi terbaru",
     ],
     cta: "Join Waitlist",
     href: "#waitlist",
@@ -152,17 +174,17 @@ const plans = [
 
 const treeRows: { prefix: string; name: string; comment?: string }[] = [
   { prefix: "", name: "buildpack/" },
-  { prefix: "├─ ", name: "PRD.md", comment: "# spesifikasi produk" },
+  { prefix: "├─ ", name: "PRD.md", comment: "# spek spec-driven (FR-ID + EARS)" },
   { prefix: "├─ ", name: "rules/" },
   {
     prefix: "│  ├─ ",
     name: "CLAUDE.md",
-    comment: "# aturan keamanan (Claude Code)",
+    comment: "# aturan MUST (OWASP 2025)",
   },
   {
     prefix: "│  └─ ",
     name: ".cursorrules",
-    comment: "# aturan keamanan (Cursor)",
+    comment: "# aturan MUST (Cursor)",
   },
   {
     prefix: "├─ ",
@@ -177,7 +199,7 @@ const treeRows: { prefix: string; name: string; comment?: string }[] = [
   {
     prefix: "├─ ",
     name: "tasks.md",
-    comment: "# checklist + Security Pass",
+    comment: "# milestone + Security Pass",
   },
   {
     prefix: "└─ ",
@@ -186,35 +208,70 @@ const treeRows: { prefix: string; name: string; comment?: string }[] = [
   },
 ];
 
-function WindowDots() {
+function WorkspaceMockup() {
   return (
-    <span className="flex items-center gap-1.5" aria-hidden="true">
-      <span className="h-2.5 w-2.5 rounded-full bg-pink" />
-      <span className="h-2.5 w-2.5 rounded-full bg-lime" />
-      <span className="h-2.5 w-2.5 rounded-full bg-viol-mid" />
-    </span>
-  );
-}
-
-function CodePanelTitle({ children }: { children: string }) {
-  return (
-    <div className="flex items-center gap-3 border-b border-hairline px-5 py-3">
-      <WindowDots />
-      <p className="font-mono text-xs text-viol-mid">{children}</p>
-    </div>
-  );
-}
-
-function RuleLine({ lead, mark, rest }: {
-  lead: string;
-  mark?: string;
-  rest?: string;
-}) {
-  return (
-    <div className="whitespace-pre">
-      <span className="text-cloud">{lead}</span>
-      {mark ? <span className="font-bold text-lime">{mark}</span> : null}
-      {rest ? <span className="text-cloud">{rest}</span> : null}
+    <div className="flex flex-col rounded-lg border border-hairline bg-night">
+      <div className="flex items-center gap-3 border-b border-hairline px-5 py-3">
+        <span className="flex items-center gap-1.5" aria-hidden="true">
+          <span className="h-2.5 w-2.5 rounded-full bg-pink" />
+          <span className="h-2.5 w-2.5 rounded-full bg-lime" />
+          <span className="h-2.5 w-2.5 rounded-full bg-viol-mid" />
+        </span>
+        <p className="font-mono text-xs text-viol-mid">tameng — workspace</p>
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex justify-end">
+          <p className="max-w-[85%] rounded-xl bg-viol-deep px-3 py-2 text-xs leading-relaxed text-white">
+            App booking lapangan futsal, ada login pelanggan dan jadwal yang
+            dikelola admin
+          </p>
+        </div>
+        <div className="flex justify-start">
+          <p className="max-w-[85%] rounded-xl border border-hairline bg-white/5 px-3 py-2 text-xs leading-relaxed text-cloud">
+            Apa satu fitur paling inti di versi pertama?
+          </p>
+        </div>
+        <div className="flex justify-end">
+          <p className="max-w-[85%] rounded-xl bg-viol-deep px-3 py-2 text-xs leading-relaxed text-white">
+            Booking slot lapangan secara online
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 pl-1">
+          <span className="rounded-full border border-hairline bg-white/5 px-2.5 py-1 font-mono text-[10px] text-lime">
+            login ✓
+          </span>
+          <span className="rounded-full border border-hairline bg-white/5 px-2.5 py-1 font-mono text-[10px] text-lime">
+            data pribadi ✓
+          </span>
+          <span className="rounded-full border border-hairline bg-white/5 px-2.5 py-1 font-mono text-[10px] text-lime">
+            role admin ✓
+          </span>
+        </div>
+        <div className="mt-1 rounded-lg border border-viol-deep/60 bg-viol-deep/15 p-3">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[11px] font-bold text-white">
+              Artifact: PRD — booking futsal
+            </p>
+            <span className="rounded bg-lime px-1.5 py-0.5 font-mono text-[9px] font-bold text-ink">
+              SIAP
+            </span>
+          </div>
+          <div className="mt-2 space-y-1.5 font-mono text-[10px] leading-relaxed text-cloud">
+            <p>
+              <span className="text-lime">FR-001</span> [P1] Sistem SHALL
+              menyediakan booking slot...
+            </p>
+            <p>
+              <span className="text-lime">FR-002</span> [P1] Autentikasi
+              aman (anti-enumeration)...
+            </p>
+            <p>
+              <span className="text-pink">?</span> [NEEDS CLARIFICATION]
+              Metode login...
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -233,11 +290,8 @@ export default function Home() {
               <a href="#fitur" className="transition-colors hover:text-white">
                 Fitur
               </a>
-              <a href="#kenapa" className="transition-colors hover:text-white">
-                Kenapa Tameng
-              </a>
-              <a href="#cara-kerja" className="transition-colors hover:text-white">
-                Cara Kerja
+              <a href="#pricing" className="transition-colors hover:text-white">
+                Harga
               </a>
               <a href="#faq" className="transition-colors hover:text-white">
                 FAQ
@@ -260,20 +314,20 @@ export default function Home() {
             <Mascot className="pointer-events-none absolute -top-8 right-4 hidden w-28 rotate-6 lg:block" />
             <div className="max-w-4xl">
               <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
-                PRD + Security Build Pack buat yang ngoding pakai AI
+                PRD spec-driven + Security Build Pack buat kamu yang ngoding pakai AI
               </p>
               <h1 className="mt-6 font-display text-4xl font-bold leading-[1.35] tracking-normal sm:text-6xl lg:text-7xl">
-                App bikinan AI emang bisa jalan. Tapi udah{" "}
+                App bikinan AI emang bisa jalan. Tapi sudah{" "}
                 <span className="whitespace-nowrap rounded bg-lime px-3 py-1 text-ink">
                   AMAN
-                </span>{" "}
-                belum?
+                </span>
+                ?
               </h1>
               <p className="mt-8 max-w-2xl text-lg leading-8 text-muted-dark sm:leading-10">
-                Sini, Tameng bantu. Ide aplikasimu diubah jadi PRD lengkap
-                plus Build Pack — aturan keamanan siap tempel buat Cursor,
-                Claude Code, dan Lovable. Biar AI kamu ngoding dengan standar,
-                bukan asal jadi.
+                Ceritain idemu, Tameng sulap jadi PRD standar spec-driven plus
+                Build Pack: aturan keamanan level MUST (selaras OWASP Top
+                10:2025) yang tinggal kamu tempel ke Cursor, Claude Code, atau
+                Lovable. Simpel kan?
               </p>
               <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <a
@@ -282,18 +336,38 @@ export default function Home() {
                 >
                   Gabung Waitlist
                 </a>
-                <a
-                  href="#fitur"
+                <Link
+                  href="/generate"
                   className="rounded-md bg-white/[0.08] px-6 py-3 text-center text-sm font-medium uppercase tracking-[0.2px] text-white transition-colors hover:bg-white/15"
                 >
-                  Kepoin Build Pack-nya
-                </a>
+                  Coba Generatornya
+                </Link>
               </div>
+              <ul className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+                {STANDARDS.map((s) => (
+                  <li
+                    key={s}
+                    className="flex items-center gap-2 text-sm text-muted-dark"
+                  >
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-lime" />
+                    {s}
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <div className="mt-16 grid gap-6 lg:grid-cols-2">
               <div className="flex flex-col rounded-lg border border-hairline bg-night">
-                <CodePanelTitle>tameng-buildpack.zip</CodePanelTitle>
+                <div className="flex items-center gap-3 border-b border-hairline px-5 py-3">
+                  <span className="flex items-center gap-1.5" aria-hidden="true">
+                    <span className="h-2.5 w-2.5 rounded-full bg-pink" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-lime" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-viol-mid" />
+                  </span>
+                  <p className="font-mono text-xs text-viol-mid">
+                    tameng-buildpack.zip
+                  </p>
+                </div>
                 <div className="flex-1 overflow-x-auto p-5 font-mono text-[13px] leading-6">
                   {treeRows.map((r, i) => (
                     <div key={i} className="whitespace-pre">
@@ -308,35 +382,7 @@ export default function Home() {
                   ))}
                 </div>
               </div>
-              <div className="flex flex-col rounded-lg border border-hairline bg-night">
-                <CodePanelTitle>rules/CLAUDE.md (cuplikan)</CodePanelTitle>
-                <div className="flex-1 overflow-x-auto p-5 font-mono text-[13px] leading-6">
-                  <div className="whitespace-pre font-bold text-lime">
-                    WAJIB:
-                  </div>
-                  <RuleLine
-                    lead="- Password: "
-                    mark="bcrypt/argon2"
-                    rest=", jangan pernah plain text"
-                  />
-                  <RuleLine
-                    lead="- Query DB: "
-                    mark="parameterized only"
-                    rest=", no string concat"
-                  />
-                  <RuleLine
-                    lead="- Supabase: "
-                    mark="RLS AKTIF"
-                    rest=" di SEMUA tabel"
-                  />
-                  <RuleLine lead="- Validasi semua input di " mark="server" />
-                  <RuleLine
-                    lead="- Secrets di "
-                    mark=".env"
-                    rest=", tidak boleh masuk git"
-                  />
-                </div>
-              </div>
+              <WorkspaceMockup />
             </div>
           </div>
         </section>
@@ -345,9 +391,9 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-6 py-24">
             <div className="max-w-3xl">
               <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
-                Kenapa harus kepikiran?
+                Masalahnya
               </p>
-              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.35] tracking-normal sm:text-4xl">
+              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
                 AI kamu ngodingnya ngebut. Mikirin{" "}
                 <span className="whitespace-nowrap rounded bg-pink px-2 text-ink">
                   KEAMANANNYA
@@ -356,21 +402,20 @@ export default function Home() {
               </h2>
             </div>
             <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {stats.map((s) => (
-                <div
-                  key={s.value}
-                  className="card-hover flex flex-col rounded-lg border border-hairline bg-ink p-8"
-                >
-                  <span className="self-start rounded bg-pink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
-                    {s.chip}
-                  </span>
-                  <p className="mt-5 font-display text-6xl font-bold tracking-tight">
-                    {s.value}
-                  </p>
-                  <p className="mt-4 leading-relaxed text-muted-dark">
-                    {s.label}
-                  </p>
-                </div>
+              {stats.map((s, i) => (
+                <Reveal key={s.value} delay={i * 70}>
+                  <div className="card-hover flex h-full flex-col rounded-lg border border-hairline bg-ink p-8">
+                    <span className="self-start rounded bg-pink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
+                      {s.chip}
+                    </span>
+                    <p className="mt-5 font-display text-6xl font-bold tracking-tight">
+                      {s.value}
+                    </p>
+                    <p className="mt-4 leading-relaxed text-muted-dark">
+                      {s.label}
+                    </p>
+                  </div>
+                </Reveal>
               ))}
             </div>
             <p className="mt-8 max-w-4xl text-sm leading-relaxed text-muted-dark/80">
@@ -388,24 +433,23 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-6 py-24">
             <div className="max-w-3xl">
               <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
-                Isi Build Pack-nya
+                Yang kamu dapat
               </p>
-              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.12] tracking-tight sm:text-4xl">
-                Satu paket, beres semua
+              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
+                Satu sesi, satu paket, standar industri
               </h2>
             </div>
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {features.map((f) => (
-                <div
-                  key={f.n}
-                  className="card-hover flex flex-col rounded-lg border border-hairline bg-night p-8"
-                >
-                  <span className="font-mono text-sm text-lime">{f.n}</span>
-                  <h3 className="mt-4 font-display text-xl font-medium">
-                    {f.title}
-                  </h3>
-                  <p className="mt-3 leading-8 text-muted-dark">{f.body}</p>
-                </div>
+            <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {features.map((f, i) => (
+                <Reveal key={f.n} delay={i * 60}>
+                  <div className="card-hover flex h-full flex-col rounded-lg border border-hairline bg-night p-8">
+                    <span className="font-mono text-sm text-lime">{f.n}</span>
+                    <h3 className="mt-4 font-display text-xl font-medium">
+                      {f.title}
+                    </h3>
+                    <p className="mt-3 leading-8 text-muted-dark">{f.body}</p>
+                  </div>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -417,60 +461,64 @@ export default function Home() {
               <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
                 Real-nya gimana?
               </p>
-              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.12] tracking-tight sm:text-4xl">
-                Ide sama. Hasilnya? Beda jauh
+              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
+                Ide yang sama. Hasil yang beda bumi dan langit
               </h2>
             </div>
             <div className="mt-12 grid gap-6 lg:grid-cols-2">
-              <div className="card-hover rounded-lg border border-hairline bg-ink p-8">
-                <span className="inline-block rounded bg-pink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
-                  Tanpa Tameng
-                </span>
-                <p className="mt-6 rounded-md bg-night p-4 font-mono text-[13px] leading-6 text-muted-dark">
-                  &quot;Bikinkan app booking barbershop. Ada login dan
-                  database pelanggan.&quot;
-                </p>
-                <ul className="mt-6 space-y-3">
-                  {beforeItems.map((item) => (
-                    <li
-                      key={item}
-                      className="flex gap-3 leading-relaxed text-muted-dark"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mt-1 font-mono text-sm text-pink"
+              <Reveal>
+                <div className="card-hover h-full rounded-lg border border-hairline bg-ink p-8">
+                  <span className="inline-block rounded bg-pink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
+                    Tanpa Tameng
+                  </span>
+                  <p className="mt-6 rounded-md bg-night p-4 font-mono text-[13px] leading-6 text-muted-dark">
+                    &quot;Bikinkan app booking barbershop. Ada login dan
+                    database pelanggan.&quot;
+                  </p>
+                  <ul className="mt-6 space-y-3">
+                    {beforeItems.map((item) => (
+                      <li
+                        key={item}
+                        className="flex gap-3 leading-relaxed text-muted-dark"
                       >
-                        ✕
-                      </span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="card-hover rounded-lg border border-viol-deep bg-viol-deep/25 p-8">
-                <span className="inline-block rounded bg-lime px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
-                  Pake Tameng
-                </span>
-                <p className="mt-6 rounded-md bg-night p-4 font-mono text-[13px] leading-6 text-muted-dark">
-                  Ide yang sama + Build Pack Tameng
-                </p>
-                <ul className="mt-6 space-y-3">
-                  {afterItems.map((item) => (
-                    <li
-                      key={item}
-                      className="flex gap-3 leading-relaxed text-white"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mt-1 font-mono text-sm text-lime"
+                        <span
+                          aria-hidden="true"
+                          className="mt-1 font-mono text-sm text-pink"
+                        >
+                          ✕
+                        </span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </Reveal>
+              <Reveal delay={120}>
+                <div className="card-hover h-full rounded-lg border border-viol-deep bg-viol-deep/25 p-8">
+                  <span className="inline-block rounded bg-lime px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
+                    Pake Tameng
+                  </span>
+                  <p className="mt-6 rounded-md bg-night p-4 font-mono text-[13px] leading-6 text-muted-dark">
+                    Ide yang sama + Build Pack Tameng
+                  </p>
+                  <ul className="mt-6 space-y-3">
+                    {afterItems.map((item) => (
+                      <li
+                        key={item}
+                        className="flex gap-3 leading-relaxed text-white"
                       >
-                        ✓
-                      </span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                        <span
+                          aria-hidden="true"
+                          className="mt-1 font-mono text-sm text-lime"
+                        >
+                          ✓
+                        </span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </Reveal>
             </div>
           </div>
         </section>
@@ -481,44 +529,43 @@ export default function Home() {
               <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
                 Gampangnya gitu
               </p>
-              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.12] tracking-tight sm:text-4xl">
-                3 langkah. Nggak perlu jadi security engineer
+              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
+                Tiga langkah, tanpa perlu jadi security engineer
               </h2>
             </div>
             <ol className="mt-12 grid gap-6 md:grid-cols-3">
               {steps.map((s, i) => (
-                <li
-                  key={s.n}
-                  className="card-hover relative rounded-lg border border-hairline bg-night p-8"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-viol-deep font-mono text-xs font-bold text-white">
-                      {i + 1}
-                    </span>
-                    <h3 className="font-display text-lg font-medium">
-                      {s.title}
-                    </h3>
-                  </div>
-                  <p className="mt-4 leading-relaxed text-muted-dark">
-                    {s.body}
-                  </p>
-                </li>
+                <Reveal key={s.n} delay={i * 70}>
+                  <li className="card-hover relative h-full rounded-lg border border-hairline bg-night p-8">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-viol-deep font-mono text-xs font-bold text-white">
+                        {i + 1}
+                      </span>
+                      <h3 className="font-display text-lg font-medium">
+                        {s.title}
+                      </h3>
+                    </div>
+                    <p className="mt-4 leading-relaxed text-muted-dark">
+                      {s.body}
+                    </p>
+                  </li>
+                </Reveal>
               ))}
             </ol>
+            <p className="mt-8 text-sm leading-relaxed text-muted-dark">
+              Oh ya — masuk pakai Google biar riwayat sesimu kesimpen
+              otomatis. Bisa dilanjut kapan pun, dari perangkat mana pun.
+            </p>
           </div>
         </section>
 
-        <section
-          id="faq"
-          className="relative border-t border-hairline bg-night"
-        >
-          <Mascot className="pointer-events-none absolute -top-14 right-10 hidden w-20 -rotate-6 md:block" />
+        <section id="faq" className="border-t border-hairline bg-night">
           <div className="mx-auto max-w-6xl px-6 py-24">
             <div className="max-w-3xl">
               <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
                 Tanya-tanya dulu, boleh
               </p>
-              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.12] tracking-tight sm:text-4xl">
+              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
                 Yang sering ditanyain
               </h2>
             </div>
@@ -557,21 +604,21 @@ export default function Home() {
                 Lebih murah daripada kena breach
               </h2>
               <p className="mt-4 text-lg leading-relaxed text-muted-light">
-                Mulai gratis, bayar cuma kalau butuh yang penuh. Pembayaran
-                aktif segera — anggota waitlist dapat akses awal plus harga
-                early-bird.
+                Mulai gratis, bayar cuma kalau kamu butuh yang penuh.
+                Pembayaran aktif segera — yang join waitlist kebagian akses
+                awal plus harga early-bird.
               </p>
             </div>
             <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {plans.map((p) => (
-                <div
-                  key={p.name}
-                  className={`card-hover flex flex-col rounded-2xl border p-8 ${
-                    p.featured
-                      ? "border-night bg-night text-white"
-                      : "border-cloud bg-white text-ink"
-                  }`}
-                >
+              {plans.map((p, i) => (
+                <Reveal key={p.name} delay={i * 70}>
+                  <div
+                    className={`card-hover flex h-full flex-col rounded-2xl border p-8 ${
+                      p.featured
+                        ? "border-night bg-night text-white"
+                        : "border-cloud bg-white text-ink"
+                    }`}
+                  >
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-xl font-medium">
                       {p.name}
@@ -621,7 +668,8 @@ export default function Home() {
                   >
                     {p.cta}
                   </a>
-                </div>
+                  </div>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -636,7 +684,7 @@ export default function Home() {
               <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
                 Sebelum lanjut
               </p>
-              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.35] tracking-normal sm:text-4xl">
+              <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
                 Ada dua tipe builder: yang pasang tameng duluan, dan yang
                 viral karena datanya{" "}
                 <span className="whitespace-nowrap rounded bg-pink px-2 text-ink">
@@ -644,27 +692,12 @@ export default function Home() {
                 </span>
                 .
               </h2>
-              <p className="mt-8 font-display text-2xl font-medium text-white">
+              <p className="mt-6 font-display text-2xl font-medium">
                 Kamu tipe mana?
               </p>
               <p className="mt-3 leading-relaxed text-muted-dark">
                 Yang tipe kedua biasanya baru sadar pas udah jadi headline.
               </p>
-              <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <a
-                  href="#waitlist"
-                  className="animate-glow rounded-md bg-white px-6 py-3 text-center text-sm font-bold uppercase tracking-[0.2px] text-ink transition-colors hover:bg-cloud"
-                >
-                  Gas Jadi Tipe Aman
-                </a>
-                <a
-                  href="/api/security-pack"
-                  download
-                  className="rounded-md bg-white/[0.08] px-6 py-3 text-center text-sm font-medium uppercase tracking-[0.2px] text-white transition-colors hover:bg-white/15"
-                >
-                  Ambil Pack Gratis Dulu
-                </a>
-              </div>
             </div>
           </div>
         </section>
@@ -676,7 +709,7 @@ export default function Home() {
                 <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol">
                   Duluan, yuk
                 </p>
-                <h2 className="mt-4 font-display text-3xl font-medium leading-[1.12] tracking-tight text-ink sm:text-4xl">
+                <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight text-ink sm:text-4xl">
                   Jadi yang pertama{" "}
                   <span className="whitespace-nowrap rounded bg-lime px-2 text-ink">
                     MAGARIN
@@ -686,7 +719,6 @@ export default function Home() {
                 <p className="mt-6 text-lg leading-relaxed text-muted-light">
                   Tameng lagi dibangun. Kasih email kamu di sini — nanti kami
                   kabari akses awal plus Build Pack gratis begitu launch.
-                  Nggak bakal spam, janji.
                 </p>
                 <div className="mt-8">
                   <WaitlistForm />
@@ -714,7 +746,7 @@ export default function Home() {
                   download
                   className="shrink-0 rounded-md bg-night px-5 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-all duration-200 hover:bg-ink hover:shadow-[0_8px_20px_-8px_rgba(21,15,35,0.6)]"
                 >
-                  Ambil Pack-nya
+                  Download Pack
                 </a>
               </div>
             </div>
@@ -734,6 +766,14 @@ export default function Home() {
                 Keamanan tertanam dari planning. Dibikin di Indonesia, buat
                 para vibe coder.
               </p>
+              <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                {STANDARDS.map((s) => (
+                  <li key={s} className="flex items-center gap-2 text-xs text-muted-dark">
+                    <span aria-hidden="true" className="h-1 w-1 rounded-full bg-lime" />
+                    {s}
+                  </li>
+                ))}
+              </ul>
             </div>
             <div>
               <p className="text-[13px] font-semibold uppercase tracking-[0.2px] text-white">
@@ -747,7 +787,7 @@ export default function Home() {
                 </li>
                 <li>
                   <a href="#fitur" className="transition-colors hover:text-white">
-                    Isi Build Pack
+                    Fitur
                   </a>
                 </li>
                 <li>

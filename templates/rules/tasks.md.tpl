@@ -20,6 +20,7 @@ terverifikasi lewat pengujian nyata, bukan asumsi.
 
 ### A01 Broken Access Control
 - [ ] Tes IDOR: pakai akun kedua untuk membaca/mengubah data akun pertama lewat manipulasi ID — harus DITOLAK.
+- [ ] Tes RBAC (bila ada role): akun user biasa memanggil endpoint admin — harus 403; user tidak bisa menaikkan role-nya sendiri.
 - [ ] Semua tabel: `rowsecurity = true` + policy yang benar; akses sebagai anon harus menghasilkan data kosong.
 
 ### A05 Injection
@@ -45,6 +46,20 @@ terverifikasi lewat pengujian nyata, bukan asumsi.
 
 ### A10 Exceptional Conditions
 - [ ] Error yang dilihat pengguna generik; stack trace tidak bocor ke browser.
+
+### Pola API Production-Ready
+- [ ] Pagination: limit di atas maksimum dipotong ke batas server; offset melewati ujung data mengembalikan daftar kosong, bukan error.
+- [ ] Sorting/filtering: parameter di luar whitelist ditolak/diabaikan; tidak ada nama kolom mentah diteruskan ke query.
+- [ ] Kontrak error: semua endpoint gagal mengembalikan `{ "error": { "code", "message" } }` dengan status HTTP yang benar (400/401/403/404/409/429/500).
+- [ ] Verifikasi email aktif (bila ada login): aksi sensitif tidak bisa dipakai akun yang belum terverifikasi.
+- [ ] Caching (bila dipakai): invalidasi teruji; data per-user tidak pernah tersaji ke user lain lewat cache.
+
+### Pola Database
+- [ ] Index: semua kolom FK dan filter utama punya index (cek via daftar index skema).
+- [ ] Kolom status punya check constraint nilai yang valid — coba tulis status di luar daftar, harus ditolak database.
+- [ ] Audit trail (bila ada pembayaran/data sensitif): perubahan penting tercatat (siapa, kapan, lama → baru); tabel audit tidak bisa di-update/delete lewat aplikasi.
+- [ ] Soft delete (bila dipakai): data yang ditandai hapus tidak muncul di query biasa dan policy RLS; permintaan hak hapus UU PDP tetap menghapus fisik.
+- [ ] Tidak ada resource publik ber-ID urut yang bisa ditebak (semua UUID).
 
 ## Fase 4 — Checklist UU PDP
 

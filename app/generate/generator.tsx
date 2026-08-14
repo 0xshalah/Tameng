@@ -27,6 +27,7 @@ const EMPTY_TOGGLES: SecurityToggles = {
   hasPersonalData: false,
   hasPayments: false,
   hasFileUploads: false,
+  hasRoles: false,
 };
 
 const EMPTY_STATE: WorkspaceState = {
@@ -68,6 +69,11 @@ const TOGGLE_ITEMS: { key: keyof SecurityToggles; label: string; hint: string }[
     key: "hasFileUploads",
     label: "Ada upload file?",
     hint: "Validasi tipe, ukuran, dan penyimpanan aman.",
+  },
+  {
+    key: "hasRoles",
+    label: "Ada peran berbeda? (admin vs pengguna)",
+    hint: "RBAC: kolom role + policy admin dibuatkan otomatis.",
   },
 ];
 
@@ -358,7 +364,7 @@ export function Generator() {
                   {ws.step === "security" && (
                     <div className="rounded-2xl border border-cloud bg-soft p-6">
                       <p className="font-display text-lg font-medium text-ink">
-                        Security interview — 4 pertanyaan cepat
+                        Security interview — 5 pertanyaan cepat
                       </p>
                       <p className="mt-1 text-sm text-muted-light">
                         Jawabanmu menentukan aturan keamanan yang masuk ke PRD
@@ -381,7 +387,7 @@ export function Generator() {
                                   },
                                 }))
                               }
-                              className={`rounded-xl border p-4 text-left transition-all duration-200 ${
+                              className={`rounded-xl border p-4 text-left transition-all duration-200 active:scale-[0.98] ${
                                 active
                                   ? "border-viol bg-white shadow-[0_4px_16px_-6px_rgba(66,32,130,0.25)]"
                                   : "border-cool bg-white hover:border-viol-mid"

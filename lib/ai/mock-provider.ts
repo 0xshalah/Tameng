@@ -32,9 +32,15 @@ export const mockProvider: AiProvider = {
     const targetUser = answers[0] ?? "pengguna umum";
     const coreFeature = answers[1] ?? "fitur utama aplikasi";
 
+    let seq = 0;
+    const nextId = () => {
+      seq += 1;
+      return `FR-${String(seq).padStart(3, "0")}`;
+    };
+
     const requirements: FunctionalRequirement[] = [
       {
-        id: "FR-001",
+        id: nextId(),
         statement: `Sistem SHALL menyediakan ${coreFeature} sebagai kemampuan inti versi pertama.`,
         acceptance: [
           `GIVEN ${targetUser} membuka aplikasi, WHEN mereka memulai alur ${coreFeature}, THEN proses selesai dalam maksimal 3 langkah utama tanpa error.`,
@@ -47,22 +53,51 @@ export const mockProvider: AiProvider = {
 
     if (toggles.hasLogin) {
       requirements.push({
-        id: "FR-002",
+        id: nextId(),
         statement:
-          "Sistem SHALL menyediakan autentikasi pengguna dengan session yang aman.",
+          "Sistem SHALL menyediakan autentikasi pengguna dengan session yang aman dan verifikasi email.",
         acceptance: [
           "GIVEN pengguna terdaftar, WHEN login dengan kredensial benar, THEN sesi dibuat dan pengguna masuk ke halaman utama.",
           "WHEN login gagal, THE SYSTEM SHALL menampilkan pesan generik yang sama apakah email terdaftar atau tidak (anti-enumeration).",
           "WHILE pengguna dalam sesi aktif, THE SYSTEM SHALL menjaga sesi lewat cookie httpOnly; refresh/logout memutus akses.",
           "IF percobaan login melebihi batas wajar, THEN THE SYSTEM SHALL menerapkan rate limiting.",
+          "WHEN akun baru dibuat, THE SYSTEM SHALL mengirim verifikasi email; aksi sensitif (ubah email, pembayaran) hanya terbuka setelah email terverifikasi.",
         ],
         priority: "P1",
       });
     }
 
+    if (toggles.hasRoles) {
+      requirements.push({
+        id: nextId(),
+        statement:
+          "Sistem SHALL membedakan hak akses antar peran (RBAC) — pengguna biasa dan admin.",
+        acceptance: [
+          "GIVEN akun dengan role admin, WHEN mengakses endpoint pengelolaan, THEN permintaan diproses.",
+          "GIVEN akun dengan role user biasa, WHEN mencoba memanggil endpoint admin, THEN THE SYSTEM SHALL menolak dengan 403.",
+          "WHILE server memproses request apa pun, THE SYSTEM SHALL membaca role dari database, bukan dari nilai yang dikirim client.",
+          "IF pengguna mencoba mengubah role-nya sendiri lewat request biasa, THEN THE SYSTEM SHALL menolak perubahan tersebut.",
+        ],
+        priority: "P1",
+      });
+    }
+
+    requirements.push({
+      id: nextId(),
+      statement:
+        "Endpoint daftar SHALL mendukung pagination dan sorting yang aman, tanpa pernah mengembalikan data tanpa batas.",
+      acceptance: [
+        "WHEN daftar diminta tanpa parameter, THEN THE SYSTEM SHALL mengembalikan halaman pertama dengan limit default.",
+        "IF limit diminta melebihi batas maksimum server, THEN THE SYSTEM SHALL memotongnya ke batas maksimum, bukan error.",
+        "IF parameter sorting di luar whitelist kolom, THEN THE SYSTEM SHALL menolak atau mengabaikannya, dan tidak meneruskan nama kolom mentah ke query.",
+        "WHEN offset melewati ujung data, THEN hasilnya daftar kosong dengan struktur respons yang sama.",
+      ],
+      priority: "P2",
+    });
+
     if (toggles.hasPersonalData) {
       requirements.push({
-        id: `FR-${requirements.length + 1 <= 9 ? "0" : ""}${requirements.length + 1}`,
+        id: nextId(),
         statement:
           "Sistem SHALL memproses data pribadi pengguna sesuai prinsip minimisasi dan UU PDP.",
         acceptance: [
@@ -76,7 +111,7 @@ export const mockProvider: AiProvider = {
 
     if (toggles.hasPayments) {
       requirements.push({
-        id: `FR-${requirements.length + 1 <= 9 ? "0" : ""}${requirements.length + 1}`,
+        id: nextId(),
         statement:
           "Sistem SHALL memproses pembayaran lewat gateway resmi tanpa menyimpan data kartu.",
         acceptance: [
@@ -90,7 +125,7 @@ export const mockProvider: AiProvider = {
 
     if (toggles.hasFileUploads) {
       requirements.push({
-        id: `FR-${requirements.length + 1 <= 9 ? "0" : ""}${requirements.length + 1}`,
+        id: nextId(),
         statement:
           "Sistem SHALL menerima upload file dengan validasi tipe, ukuran, dan penyimpanan aman.",
         acceptance: [
@@ -103,7 +138,7 @@ export const mockProvider: AiProvider = {
     }
 
     requirements.push({
-      id: `FR-${requirements.length + 1 <= 9 ? "0" : ""}${requirements.length + 1}`,
+      id: nextId(),
       statement:
         "Antarmuka SHALL responsif dan berfungsi penuh di perangkat mobile.",
       acceptance: [
@@ -114,11 +149,15 @@ export const mockProvider: AiProvider = {
     });
 
     const dataModel: DataEntity[] = [];
-    if (toggles.hasLogin || toggles.hasPersonalData) {
+    if (toggles.hasLogin || toggles.hasPersonalData || toggles.hasRoles) {
       dataModel.push({
         entity: "profiles",
-        keyFields: "id (auth.users), email, full_name, timestamps",
-        access: "Pemilik data saja (auth.uid() = id)",
+        keyFields: toggles.hasRoles
+          ? "id (auth.users), email, role ('user'|'admin'), full_name, timestamps"
+          : "id (auth.users), email, full_name, timestamps",
+        access: toggles.hasRoles
+          ? "Pemilik data saja; baca lintas pengguna hanya untuk role admin (via is_admin())"
+          : "Pemilik data saja (auth.uid() = id)",
       });
     }
     dataModel.push({
@@ -156,6 +195,11 @@ export const mockProvider: AiProvider = {
       ...(toggles.hasPayments
         ? [
             "MUST (A08 Integrity Failures): webhook pembayaran diverifikasi signature-nya; idempotency key untuk transaksi.",
+          ]
+        : []),
+      ...(toggles.hasRoles
+        ? [
+            "MUST (A01 Broken Access Control — RBAC): role diverifikasi dari database per request; endpoint admin dilindungi berlapis; nilai role dari client selalu ditolak.",
           ]
         : []),
     ];
@@ -198,6 +242,11 @@ export const mockProvider: AiProvider = {
         "[NEEDS CLARIFICATION: metode login yang diinginkan — email+password, OAuth Google, atau magic link?]",
       );
     }
+    if (toggles.hasRoles) {
+      openQuestions.push(
+        "[NEEDS CLARIFICATION: siapa admin pertama dan bagaimana cara menunjuknya — SQL manual, atau alur undangan admin?}",
+      );
+    }
     if (toggles.hasPayments) {
       openQuestions.push(
         "[NEEDS CLARIFICATION: payment gateway pilihan — Midtrans, Mayar, atau lainnya?]",
@@ -226,6 +275,7 @@ export const mockProvider: AiProvider = {
         performance: [
           "Halaman utama termuat interaktif < 3 detik di jaringan 4G",
           "Operasi database inti < 500ms p95",
+          "Semua kolom FK dan filter utama ter-index; kolom status punya check constraint nilai",
         ],
         security: securityNotes,
         privacy: toggles.hasPersonalData
