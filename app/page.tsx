@@ -1,15 +1,18 @@
 import { Logo } from "./logo";
 import { Mascot } from "./mascot";
-import { NavUser } from "./components/nav-user";
+import { NavUserLazy } from "./components/nav-user-lazy";
 import { Reveal } from "./components/reveal";
-import { WaitlistForm } from "./waitlist-form";
+import { WaitlistFormLazy } from "./waitlist-form-lazy";
 import Link from "next/link";
 
 const STANDARDS = [
   "OWASP Top 10:2025",
+  "RFC 9457",
+  "12-Factor",
+  "WCAG 2.2 AA",
+  "Core Web Vitals",
   "UU PDP No. 27/2022",
   "EARS Requirements",
-  "Next.js + Supabase",
 ];
 
 const stats = [
@@ -41,7 +44,7 @@ const features = [
   {
     n: "02",
     title: "Keamanan level MUST — OWASP Top 10:2025",
-    body: "Semua aturan kami petakan ke kategori OWASP terbaru dan dikunci di level MUST — RBAC, RFC 9457, idempotency, webhook anti-replay, konkurensi anti race, sampai checklist produksi ala 12-factor. Bonusnya: Security Pass berisi tes konkret kayak IDOR, injection payload, scan secrets, sampai audit dependency.",
+    body: "Semua aturan kami petakan ke kelas OWASP terbaru dan dikunci di level MUST — RBAC, RFC 9457, idempotency, webhook anti-replay, konkurensi anti race, sampai frontend berstandar WCAG 2.2 AA + budget Core Web Vitals. Bonusnya: Security Pass berisi tes konkret kayak IDOR, injection payload, sampai audit aksesibilitas.",
   },
   {
     n: "03",
@@ -217,7 +220,7 @@ function WorkspaceMockup() {
           <span className="h-2.5 w-2.5 rounded-full bg-lime" />
           <span className="h-2.5 w-2.5 rounded-full bg-viol-mid" />
         </span>
-        <p className="font-mono text-xs text-viol-mid">tameng — workspace</p>
+        <p className="font-mono text-xs text-viol-soft">tameng — workspace</p>
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex justify-end">
@@ -284,20 +287,20 @@ export default function Home() {
           <Logo />
           <nav className="flex items-center gap-6">
             <div className="hidden items-center gap-6 text-[15px] font-medium text-muted-dark sm:flex">
-              <Link href="/generate" className="transition-colors hover:text-white">
+              <Link href="/generate" className="py-2 transition-colors hover:text-white">
                 Generator
               </Link>
-              <a href="#fitur" className="transition-colors hover:text-white">
+              <a href="#fitur" className="py-2 transition-colors hover:text-white">
                 Fitur
               </a>
-              <a href="#pricing" className="transition-colors hover:text-white">
+              <a href="#pricing" className="py-2 transition-colors hover:text-white">
                 Harga
               </a>
-              <a href="#faq" className="transition-colors hover:text-white">
+              <a href="#faq" className="py-2 transition-colors hover:text-white">
                 FAQ
               </a>
             </div>
-            <NavUser />
+            <NavUserLazy />
             <a
               href="#waitlist"
               className="rounded-md bg-white px-4 py-2 text-sm font-bold uppercase tracking-[0.2px] text-ink transition-all duration-200 hover:bg-cloud hover:shadow-[0_4px_16px_-4px_rgba(194,239,78,0.4)]"
@@ -308,12 +311,18 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main id="konten-utama" className="flex-1">
+        <a
+          href="#konten-utama"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-lime focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-ink"
+        >
+          Lewati ke konten utama
+        </a>
         <section className="bg-starfield bg-ink">
           <div className="relative mx-auto max-w-6xl px-6 pb-24 pt-20 lg:pb-32 lg:pt-28">
             <Mascot className="pointer-events-none absolute -top-8 right-4 hidden w-28 rotate-6 lg:block" />
             <div className="max-w-4xl">
-              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
+              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-soft">
                 PRD spec-driven + Security Build Pack buat kamu yang ngoding pakai AI
               </p>
               <h1 className="mt-6 font-display text-4xl font-bold leading-[1.35] tracking-normal sm:text-6xl lg:text-7xl">
@@ -364,7 +373,7 @@ export default function Home() {
                     <span className="h-2.5 w-2.5 rounded-full bg-lime" />
                     <span className="h-2.5 w-2.5 rounded-full bg-viol-mid" />
                   </span>
-                  <p className="font-mono text-xs text-viol-mid">
+                  <p className="font-mono text-xs text-viol-soft">
                     tameng-buildpack.zip
                   </p>
                 </div>
@@ -376,7 +385,7 @@ export default function Home() {
                         {r.name}
                       </span>
                       {r.comment ? (
-                        <span className="text-viol-mid"> {r.comment}</span>
+                        <span className="text-viol-soft"> {r.comment}</span>
                       ) : null}
                     </div>
                   ))}
@@ -390,7 +399,7 @@ export default function Home() {
         <section id="kenapa" className="border-t border-hairline bg-night">
           <div className="mx-auto max-w-6xl px-6 py-24">
             <div className="max-w-3xl">
-              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
+              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-soft">
                 Masalahnya
               </p>
               <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
@@ -402,20 +411,21 @@ export default function Home() {
               </h2>
             </div>
             <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {stats.map((s, i) => (
-                <Reveal key={s.value} delay={i * 70}>
-                  <div className="card-hover flex h-full flex-col rounded-lg border border-hairline bg-ink p-8">
-                    <span className="self-start rounded bg-pink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
-                      {s.chip}
-                    </span>
-                    <p className="mt-5 font-display text-6xl font-bold tracking-tight">
-                      {s.value}
-                    </p>
-                    <p className="mt-4 leading-relaxed text-muted-dark">
-                      {s.label}
-                    </p>
-                  </div>
-                </Reveal>
+              {stats.map((s) => (
+                <div
+                  key={s.value}
+                  className="card-hover flex h-full flex-col rounded-lg border border-hairline bg-ink p-8"
+                >
+                  <span className="self-start rounded bg-pink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
+                    {s.chip}
+                  </span>
+                  <p className="mt-5 font-display text-6xl font-bold tracking-tight">
+                    {s.value}
+                  </p>
+                  <p className="mt-4 leading-relaxed text-muted-dark">
+                    {s.label}
+                  </p>
+                </div>
               ))}
             </div>
             <p className="mt-8 max-w-4xl text-sm leading-relaxed text-muted-dark/80">
@@ -432,7 +442,7 @@ export default function Home() {
         >
           <div className="mx-auto max-w-6xl px-6 py-24">
             <div className="max-w-3xl">
-              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
+              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-soft">
                 Yang kamu dapat
               </p>
               <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
@@ -458,7 +468,7 @@ export default function Home() {
         <section id="bukti" className="border-t border-hairline bg-night">
           <div className="mx-auto max-w-6xl px-6 py-24">
             <div className="max-w-3xl">
-              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
+              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-soft">
                 Real-nya gimana?
               </p>
               <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
@@ -526,17 +536,17 @@ export default function Home() {
         <section id="cara-kerja" className="border-t border-hairline bg-ink">
           <div className="mx-auto max-w-6xl px-6 py-24">
             <div className="max-w-3xl">
-              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
+              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-soft">
                 Gampangnya gitu
               </p>
               <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
                 Tiga langkah, tanpa perlu jadi security engineer
               </h2>
             </div>
-            <ol className="mt-12 grid gap-6 md:grid-cols-3">
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
               {steps.map((s, i) => (
                 <Reveal key={s.n} delay={i * 70}>
-                  <li className="card-hover relative h-full rounded-lg border border-hairline bg-night p-8">
+                  <div className="card-hover relative h-full rounded-lg border border-hairline bg-night p-8">
                     <div className="flex items-center gap-3">
                       <span className="flex h-8 w-8 items-center justify-center rounded-full bg-viol-deep font-mono text-xs font-bold text-white">
                         {i + 1}
@@ -548,10 +558,10 @@ export default function Home() {
                     <p className="mt-4 leading-relaxed text-muted-dark">
                       {s.body}
                     </p>
-                  </li>
+                  </div>
                 </Reveal>
               ))}
-            </ol>
+            </div>
             <p className="mt-8 text-sm leading-relaxed text-muted-dark">
               Oh ya — masuk pakai Google biar riwayat sesimu kesimpen
               otomatis. Bisa dilanjut kapan pun, dari perangkat mana pun.
@@ -562,7 +572,7 @@ export default function Home() {
         <section id="faq" className="border-t border-hairline bg-night">
           <div className="mx-auto max-w-6xl px-6 py-24">
             <div className="max-w-3xl">
-              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
+              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-soft">
                 Tanya-tanya dulu, boleh
               </p>
               <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
@@ -681,7 +691,7 @@ export default function Home() {
         >
           <div className="mx-auto max-w-6xl px-6 py-24">
             <div className="max-w-3xl">
-              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-mid">
+              <p className="text-[15px] font-medium uppercase tracking-[0.2px] text-viol-soft">
                 Sebelum lanjut
               </p>
               <h2 className="mt-4 font-display text-3xl font-medium leading-[1.2] tracking-tight sm:text-4xl">
@@ -721,7 +731,7 @@ export default function Home() {
                   kabari akses awal plus Build Pack gratis begitu launch.
                 </p>
                 <div className="mt-8">
-                  <WaitlistForm />
+                  <WaitlistFormLazy />
                 </div>
               </div>
 

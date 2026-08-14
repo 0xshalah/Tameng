@@ -147,6 +147,23 @@ export function ArtifactPanel({
 
         <section className="mt-6">
           <h4 className="text-sm font-bold uppercase tracking-[0.2px] text-viol">
+            Aksesibilitas
+          </h4>
+          <ul className="mt-2 space-y-1.5">
+            {(prd.accessibility ?? []).map((a) => (
+              <li
+                key={a}
+                className="flex gap-2 text-xs leading-relaxed text-muted-light"
+              >
+                <span aria-hidden="true" className="mt-0.5 text-lime">●</span>
+                {a}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mt-6">
+          <h4 className="text-sm font-bold uppercase tracking-[0.2px] text-viol">
             Functional requirements
           </h4>
           <ul className="mt-2 space-y-3">

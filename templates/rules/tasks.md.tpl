@@ -69,6 +69,15 @@ terverifikasi lewat pengujian nyata, bukan asumsi.
 - [ ] Mass assignment: client mengirim field terlarang (mis. role/is_admin) di body → field itu tidak tersimpan.
 - [ ] Produksi: /health dan /health/ready menjawab; log terstruktur tanpa PII/secret; seluruh konfigurasi lewat env; tidak ada endpoint debug/usang yang terbuka.
 
+### Frontend & Aksesibilitas (WCAG 2.2 AA)
+- [ ] Keyboard: seluruh fungsi bisa dipakai tanpa mouse (Tab/Enter/Space/Escape); indikator fokus terlihat jelas.
+- [ ] Label: semua input punya label terhubung (bukan placeholder saja); pesan error terhubung ke field.
+- [ ] Kontras teks minimal 4.5:1 — cek di mode terang DAN gelap (bila ada dark mode).
+- [ ] Target sentuh semua elemen interaktif ≥ 24×24px dengan jarak antar target.
+- [ ] Skip-link ke konten utama ada dan berfungsi; tidak ada interaksi yang hanya bisa drag.
+- [ ] State lengkap terdesain: loading (skeleton meniru layout akhir), empty (pesan + aksi), error (alasan + retry); tidak ada spinner abadi; double-submit tercegah.
+- [ ] Budget Core Web Vitals: LCP ≤ 2,5 detik, INP ≤ 200ms, CLS ≤ 0,1 (ukur di device/mobile sungguhan).
+
 ## Fase 4 — Checklist UU PDP
 
 - [ ] Selesaikan seluruh item di `CHECKLIST-UU-PDP.md` sebelum menerima pengguna nyata.

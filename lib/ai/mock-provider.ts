@@ -285,6 +285,14 @@ export const mockProvider: AiProvider = {
           ? "Aplikasi menyimpan data pribadi. Wajib: consent eksplisit, minimisasi data, hak akses & hapus, enkripsi/RLS, kebijakan privasi, dan prosedur notifikasi kebocoran 72 jam sesuai UU PDP."
           : "Aplikasi tidak dirancang menyimpan data pribadi. Jika berubah, checklist UU PDP di Build Pack harus langsung diterapkan.",
       },
+      accessibility: [
+        "Standar: WCAG 2.2 Level AA (standar internasional; wajib hukum di beberapa yurisdiksi)",
+        "Kontras teks minimal 4.5:1 — diverifikasi di mode terang maupun gelap",
+        "Navigasi keyboard penuh dengan indikator fokus yang terlihat",
+        "Semua input punya label nyata; pesan error terhubung ke field-nya",
+        "Target sentuh minimal 24×24px dengan jarak antar target",
+        "Animasi/gerak menghormati prefers-reduced-motion",
+      ],
       milestones,
       openQuestions,
       nonGoals: [

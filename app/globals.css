@@ -8,6 +8,7 @@
   --color-viol: #6a5fc1;
   --color-viol-deep: #422082;
   --color-viol-mid: #79628c;
+  --color-viol-soft: #a795d1;
   --color-hairline: #362d59;
   --color-cloud: #e5e7eb;
   --color-cool: #cfcfdb;
@@ -92,4 +93,9 @@ body {
 ::selection {
   background: #c2ef4e;
   color: #150f23;
+}
+
+:focus-visible {
+  outline: 2px solid #c2ef4e;
+  outline-offset: 2px;
 }

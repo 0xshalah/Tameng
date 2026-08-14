@@ -45,6 +45,7 @@ export interface PrdDocument {
     security: string[];
     privacy: string;
   };
+  accessibility: string[];
   milestones: Milestone[];
   openQuestions: string[];
   nonGoals: string[];

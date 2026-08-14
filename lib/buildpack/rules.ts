@@ -310,6 +310,54 @@ const uploads: RuleBlock = {
   lovable: `File uploads: validate type and size before saving; store under UUID names; serve with headers that prevent execution; consider malware scanning for publicly served uploads.`,
 };
 
+const polaFrontend: RuleBlock = {
+  id: "pola-frontend",
+  claude: `## Pola Frontend — Standar Internasional (berlaku selalu)
+
+### Arsitektur Rendering (Next.js App Router)
+1. Server Components adalah DEFAULT; tulis \`"use client"\` hanya di komponen yang benar-benar butuh interaktivitas/state/browser API. Komponen client diposisikan sebagai LEAF (ujung pohon), bukan pembungkus halaman.
+2. Data diambil di Server Components; komponen client hanya menerima props yang serializable.
+3. Mutasi lewat Server Actions (form); endpoint publik (webhook, API eksternal) lewat Route Handlers.
+
+### State Management
+4. Pisahkan jenis state: data dari server = urusan caching/server (jangan disimpan di store client); state UI lokal = useState/useReducer; state yang bisa dibookmark = URL (searchParams); form = form library + Zod.
+5. DILARANG menduplikasi data server ke store client lalu sinkronisasi manual (sumber data basi paling umum).
+6. DILARANG fetch data awal lewat \`useEffect\` bila bisa dilakukan di Server Component/action.
+
+### Form
+7. Setiap form divalidasi dengan skema Zod yang SAMA di client dan di server (Server Action memvalidasi ulang — jangan percaya client).
+8. Error ditampilkan per-field dengan pesan spesifik, input punya label nyata (bukan placeholder saja), dan tombol submit dicegah dari double-submit (disabled saat pending).
+
+### Loading, Empty, & Error (semua wajib didesain)
+9. Decision tree umpan balik: < 1 detik = tanpa loader (maksimal state tombol); 1–3 detik = spinner kecil + label; 3–10 detik = skeleton atau progress; > 10 detik = progress + opsi cancel.
+10. Skeleton meniru bentuk layout akhir (dimensi sama) supaya tidak ada layout shift; jangan flash loader untuk aksi yang selesai dalam milidetik.
+11. Hasil kosong punya empty state yang menjelaskan + aksi berikutnya; kegagalan punya pesan jelas + tombol retry; tidak ada spinner abadi tanpa jalan keluar.
+12. Optimistic update hanya untuk aksi berisiko rendah (like, toggle) dan WAJIB rollback otomatis bila server menolak.
+
+### Aksesibilitas — WCAG 2.2 AA (standar internasional; wajib hukum di beberapa yurisdiksi)
+13. Semantic HTML dulu (button asli, bukan div yang diklik; heading berurutan; landmark header/main/footer); atribut \`lang\` di html.
+14. Setiap input punya label yang terhubung; pesan error terhubung ke field; navigasi keyboard penuh dengan indikator fokus yang terlihat.
+15. Target sentuh minimal 24×24px dengan jarak antar target; kontras teks minimal 4.5:1 (cek mode terang DAN gelap).
+16. Sediakan skip-link ke konten utama; jangan buat interaksi yang hanya bisa drag (beri alternatif klik/tap); hormati \`prefers-reduced-motion\`.
+
+### Performa — Budget Core Web Vitals
+17. LCP ≤ 2,5 detik: preload aset hero, font \`display=swap\`, gambar dioptimasi (next/image, ukuran sesuai, format modern), konten utama dirender server.
+18. INP ≤ 200ms: JavaScript secukupnya; komponen berat dibuat lazy; jangan blokir main thread dengan kerja panjang.
+19. CLS ≤ 0,1: semua media punya dimensi eksplisit; konten dinamis (skeleton, banner, iklan) diberi ruang sejak awal; font tidak menyebabkan lompatan.
+
+### Design System
+20. Warna/spacing/radius/elevasi memakai token semantik (\`--color-surface-primary\`, bukan nilai mentah) — supaya dark/light mode tinggal menukar token, bukan stylesheet terpisah.
+21. Jika ada dark mode: jangan sekadar membalik warna; verifikasi kontras di kedua mode dan transisi mode 200–300ms (tanpa animasi saat load awal, hormati reduced-motion).`,
+  cursor: `- Server Components by default; "use client" only for interactive leaf components; serializable props; data fetched server-side.
+- State taxonomy: server data stays in server/caching layer (never duplicated into client stores); local UI state = useState/useReducer; shareable state = URL; forms = form library + Zod; no initial fetch in useEffect.
+- Forms validate with one Zod schema on BOTH client and server; per-field error messages; real labels; submit disabled while pending.
+- Loading feedback ladder: <1s none; 1-3s inline spinner+label; 3-10s skeleton/progress; 10s+ progress+cancel; skeletons mirror final layout; empty states explain + offer next action; errors include retry; optimistic updates only for low-risk actions with automatic rollback.
+- WCAG 2.2 AA: semantic HTML and real buttons; every input labeled; full keyboard navigation with visible focus; touch targets >= 24x24px; text contrast >= 4.5:1 in both themes; skip-link; no drag-only interactions; respect prefers-reduced-motion.
+- Core Web Vitals budget: LCP <= 2.5s (preload hero, font swap, optimized images, server-rendered main content); INP <= 200ms (lazy heavy components, lean JS); CLS <= 0.1 (explicit media dimensions, reserved space for dynamic content).
+- Semantic design tokens for color/spacing/radius/elevation; dark mode swaps tokens only; verify contrast in both modes with 200-300ms mode transitions.`,
+  lovable: `Frontend standards: server-render the main content and keep client components interactive leaves; never duplicate server data into client state; validate every form with one shared Zod schema on both client and server with per-field errors and no double submits; design every loading state (skeletons mirroring final layout), empty state (message + next action), and error state (clear message + retry), using optimistic updates only for low-risk actions with rollback; meet WCAG 2.2 AA (semantic HTML, labeled inputs, keyboard navigation with visible focus, >=24px touch targets, 4.5:1 contrast in both themes, skip-link, reduced-motion support); stay within Core Web Vitals budgets (LCP <=2.5s, INP <=200ms, CLS <=0.1) via preloads, font swap, optimized images, explicit media dimensions; use semantic design tokens so dark mode only swaps token values.`,
+};
+
 export function collectBlocks(toggles: SecurityToggles): RuleBlock[] {
   const blocks: RuleBlock[] = [
     baseline,
@@ -319,6 +367,7 @@ export function collectBlocks(toggles: SecurityToggles): RuleBlock[] {
     polaKeandalan,
     polaData,
     produksi,
+    polaFrontend,
   ];
   if (toggles.hasLogin) blocks.push(auth);
   if (toggles.hasRoles) blocks.push(rbac);

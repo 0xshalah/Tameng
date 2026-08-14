@@ -73,7 +73,11 @@ function renderPrdMarkdown(prd: PrdOutput): string {
     "",
     prd.nonFunctional.privacy,
     "",
-    "## 8. Milestones (urutan eksekusi untuk AI agent)",
+    "## 8. Aksesibilitas (WCAG 2.2 AA)",
+    "",
+    ...prd.accessibility.map((a) => `- ${a}`),
+    "",
+    "## 9. Milestones (urutan eksekusi untuk AI agent)",
     "",
   );
 
@@ -87,13 +91,13 @@ function renderPrdMarkdown(prd: PrdOutput): string {
   }
 
   lines.push(
-    "## 9. Open Questions",
+    "## 10. Open Questions",
     "",
     "Jangan mengasumsikan jawaban untuk poin di bawah — tanyakan dulu atau tandai sebagai keputusan terbuka:",
     "",
     ...prd.openQuestions.map((q) => `- ${q}`),
     "",
-    "## 10. Non-Goals",
+    "## 11. Non-Goals",
     "",
     ...prd.nonGoals.map((n) => `- ${n}`),
     "",

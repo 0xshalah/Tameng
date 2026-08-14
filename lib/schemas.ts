@@ -54,6 +54,7 @@ export const prdSchema = z.object({
     security: z.array(z.string()),
     privacy: z.string(),
   }),
+  accessibility: z.array(z.string()).min(1).max(8),
   milestones: z
     .array(
       z.object({
