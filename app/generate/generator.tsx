@@ -80,9 +80,8 @@ const EMPTY_STATE: WorkspaceState = {
 
 const DRAFT_KEY = "tameng-anonymous-draft";
 const SUGGESTIONS = [
-  "App booking lapangan futsal buat komunitas kampus",
-  "Platform jual prelo barang kampus, ada chat penjual-pembeli",
-  "Sistem kasir + laporan harian buat kedai kopi kecil",
+  { label: "Booking futsal", value: "App booking lapangan futsal buat komunitas kampus" },
+  { label: "Kasir kedai kopi", value: "Sistem kasir + laporan harian buat kedai kopi kecil" },
 ];
 
 const TOGGLE_ITEMS: { key: keyof SecurityToggles; label: string; hint: string }[] = [
@@ -126,7 +125,7 @@ function DocumentContextBadge({ document, onClear }: { document: ImportedDocumen
   return <div className="mx-1 mb-2 flex items-center gap-2 rounded-lg border border-lime/20 bg-lime/10 px-2.5 py-2 text-left"><Icon name="file" className="h-3.5 w-3.5 shrink-0 text-lime" /><span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-200">Konteks: {document.name}</span><span className="hidden text-[10px] text-zinc-500 sm:inline">{document.truncated ? "diringkas" : `${document.originalCharCount.toLocaleString("id-ID")} karakter`}</span><button type="button" onClick={onClear} aria-label={`Hapus konteks ${document.name}`} title="Hapus konteks dokumen" className="grid h-5 w-5 place-items-center rounded text-zinc-400 transition hover:bg-white/10 hover:text-white"><Icon name="close" className="h-3 w-3" /></button></div>;
 }
 
-function AgentActivity({ ws, pending }: { ws: WorkspaceState; pending: boolean }) {
+function AgentActivity({ ws, pending, compact = false }: { ws: WorkspaceState; pending: boolean; compact?: boolean }) {
   const complete = ws.step === "done";
   const security = ws.step === "security" || complete;
   const clarified = ws.step === "chat" || security;
@@ -137,14 +136,27 @@ function AgentActivity({ ws, pending }: { ws: WorkspaceState; pending: boolean }
     { title: "Menyusun PRD & Build Pack", body: complete ? "Artifact PRD tersedia untuk ditinjau dan diekspor." : "Output akan muncul sebagai artifact di sisi kanan.", done: complete, icon: "file" as IconName },
   ];
 
+  if (compact) {
+    return (
+      <section id="tameng-activity" className="mx-auto mb-6 flex w-full max-w-3xl items-center gap-3 rounded-[var(--radius-card)] border border-white/[0.06] bg-white/[0.025] px-4 py-3">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-control)] bg-lime/10 text-lime"><Icon name="spark" className="h-4 w-4" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-zinc-200">Tameng siap membantu</p>
+          <p className="truncate text-xs text-zinc-400">Tulis ide produk untuk memulai klarifikasi PRD dan security pass.</p>
+        </div>
+        {pending && <span className="text-xs font-medium text-lime">Working…</span>}
+      </section>
+    );
+  }
+
   return (
-    <section id="tameng-activity" className="mx-auto mb-8 w-full max-w-3xl overflow-hidden rounded-2xl border border-white/[0.08] bg-[#14121d]/80 shadow-[0_20px_70px_-28px_rgba(0,0,0,0.7)]">
+    <section id="tameng-activity" className="mx-auto mb-6 w-full max-w-3xl overflow-hidden rounded-[var(--radius-panel)] border border-white/[0.06] bg-white/[0.02]">
       <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5">
           <span className="grid h-7 w-7 place-items-center rounded-lg bg-lime text-ink"><Icon name="spark" className="h-4 w-4" /></span>
           <div>
             <p className="text-sm font-semibold text-white">Tameng sedang mengerjakan</p>
-            <p className="text-[11px] text-zinc-500">Workspace agen untuk PRD dan security build pack</p>
+            <p className="text-[11px] text-zinc-400">PRD, security pass, dan Build Pack dalam satu workspace.</p>
           </div>
         </div>
         {pending && <span className="text-xs font-medium text-lime">Working…</span>}
@@ -157,7 +169,7 @@ function AgentActivity({ ws, pending }: { ws: WorkspaceState; pending: boolean }
             </span>
             <div className="min-w-0">
               <p className={`text-sm font-medium ${row.done ? "text-white" : "text-zinc-400"}`}>{row.title}</p>
-              <p className="mt-1 text-xs leading-5 text-zinc-500">{row.body}</p>
+              <p className="mt-1 text-xs leading-5 text-zinc-400">{row.body}</p>
             </div>
           </div>
         ))}
@@ -202,6 +214,10 @@ export function Generator() {
   useEffect(() => {
     const container = chatScrollRef.current;
     if (!container) return;
+    if (ws.step === "empty") {
+      container.scrollTop = 0;
+      return;
+    }
     container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
   }, [ws.questions.length, ws.answers.length, ws.step, isPending]);
 
@@ -381,14 +397,14 @@ export function Generator() {
           <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-[radial-gradient(circle_at_50%_-20%,rgba(106,95,193,0.18),transparent_35%),#0c0b10]">
             <div ref={chatScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
-                <AgentActivity ws={ws} pending={isPending} />
+                <AgentActivity ws={ws} pending={isPending} compact={ws.step === "empty"} />
                 {ws.step === "empty" ? (
-                  <section className="mx-auto max-w-3xl pt-2 text-center sm:pt-10">
+                  <section className="mx-auto max-w-3xl pt-6 text-center sm:pt-8">
                     <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-lime/20 bg-lime/10 text-lime shadow-[0_0_32px_-12px_rgba(194,239,78,0.7)]"><Icon name="spark" className="h-6 w-6" /></span>
-                    <h1 className="mt-5 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">Apa yang ingin kamu bangun?</h1>
-                    <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-zinc-400 sm:text-base">Ceritakan idemu. Tameng akan memecah kebutuhan, menyalakan security pass, lalu menyusun PRD dan Build Pack yang siap dipakai.</p>
+                    <h1 className="mt-5 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">Mulai dari ide. Tameng susun PRD.</h1>
+                    <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-zinc-400 sm:text-base">Tulis produk yang ingin kamu bangun. Kami bantu memecah kebutuhan dan menyiapkan security build pack.</p>
                     <form onSubmit={(event) => { event.preventDefault(); startIdea(ideaInput); }} className="mt-8 rounded-[var(--radius-panel)] border border-white/[0.13] bg-[#17151f] p-2 text-left shadow-[0_24px_80px_-30px_rgba(0,0,0,0.9)] transition focus-within:border-violet-300/60 focus-within:ring-4 focus-within:ring-violet-300/10">
-                      <textarea value={ideaInput} onChange={(event) => setIdeaInput(event.target.value)} maxLength={2000} rows={4} placeholder="Contoh: app booking lapangan futsal dengan login pelanggan dan admin yang kelola jadwal…" className="w-full resize-none bg-transparent px-3 py-2 text-base leading-7 text-white outline-none placeholder:text-zinc-500" />
+                      <textarea value={ideaInput} onChange={(event) => setIdeaInput(event.target.value)} maxLength={2000} rows={3} placeholder="Contoh: app booking lapangan futsal dengan login pelanggan dan admin yang kelola jadwal…" className="w-full resize-none bg-transparent px-3 py-2 text-base leading-7 text-white outline-none placeholder:text-zinc-500" />
                       {ws.document && <DocumentContextBadge document={ws.document} onClear={() => commit({ ...ws, document: null })} />}
                       <div className="flex items-center justify-between gap-3 px-2 pb-1">
                         <div className="flex items-center gap-1"><InputTools disabled={isPending} onTranscript={appendVoiceToIdea} onDocument={useDocument} /><span className="text-xs text-zinc-500">{ideaInput.length}/2000</span></div>
@@ -396,10 +412,10 @@ export function Generator() {
                       </div>
                     </form>
                     {error && <p className="mt-3 text-sm font-medium text-pink">{error}</p>}
-                    <div className="mt-6 flex flex-wrap justify-center gap-2">
-                      {SUGGESTIONS.map((suggestion) => <button key={suggestion} onClick={() => setIdeaInput(suggestion)} className="min-h-10 rounded-full border border-white/10 bg-white/[0.035] px-3 py-2 text-xs text-zinc-400 transition hover:border-lime/30 hover:bg-lime/10 hover:text-white">{suggestion}</button>)}
+                    <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-center">
+                      {SUGGESTIONS.map((suggestion) => <button key={suggestion.value} aria-label={suggestion.value} onClick={() => setIdeaInput(suggestion.value)} className="min-h-10 rounded-[var(--radius-control)] border border-white/[0.08] bg-white/[0.025] px-3 py-2 text-xs font-medium text-zinc-400 transition hover:border-lime/30 hover:bg-lime/10 hover:text-white">{suggestion.label}</button>)}
                     </div>
-                    <p className="mt-6 text-xs text-zinc-600">Tameng memulai dengan klarifikasi. Data sesi disimpan setelah kamu masuk akun.</p>
+                    <p className="mt-5 text-xs leading-5 text-zinc-400">Sesi akan tersimpan setelah kamu masuk akun.</p>
                   </section>
                 ) : (
                   <div className="mx-auto max-w-3xl space-y-5 pb-7">
