@@ -70,21 +70,21 @@ export function ArtifactPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex min-h-0 flex-col overflow-hidden bg-white xl:static xl:z-auto xl:h-full xl:w-[460px] xl:shrink-0 xl:border-l xl:border-cloud">
-      <div className="flex items-center justify-between border-b border-cloud px-6 py-4">
+    <div className="fixed inset-0 z-40 flex min-h-0 flex-col overflow-hidden bg-white min-[1200px]:static min-[1200px]:z-auto min-[1200px]:h-full min-[1200px]:w-[var(--panel-artifact)] min-[1200px]:shrink-0 min-[1200px]:border-l min-[1200px]:border-cloud">
+      <div className="flex min-h-[var(--workspace-header)] items-center justify-between border-b border-cloud px-4 py-3 sm:px-6">
         <h2 className="font-display text-lg font-medium tracking-tight text-ink">
           Artifact: PRD
         </h2>
         <button
           onClick={onClose}
           aria-label="Tutup panel"
-          className="rounded-md px-2 py-1 font-mono text-muted-light transition-colors hover:bg-soft hover:text-ink"
+          className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] font-mono text-muted-light transition-colors hover:bg-soft hover:text-ink"
         >
           ✕
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
         {demoMode && (
           <p className="mb-5 inline-block rounded-full bg-cool px-3 py-1 text-xs font-semibold uppercase tracking-[0.25px] text-ink">
             Mode demo — sambungkan API key untuk hasil AI sungguhan
@@ -223,7 +223,7 @@ export function ArtifactPanel({
           </section>
         )}
 
-        <section className="mt-8 rounded-xl border border-cloud bg-soft p-5">
+        <section className="mt-8 rounded-[var(--radius-panel)] border border-cloud bg-soft p-5">
           <h4 className="font-display text-base font-medium text-ink">
             Build Pack siap diambil
           </h4>
@@ -258,12 +258,12 @@ export function ArtifactPanel({
                 onChange={(e) => setPackEmail(e.target.value)}
                 placeholder="email kamu di sini"
                 disabled={packStatus === "pending"}
-                className="w-full rounded-md border border-cool bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
+                className="min-h-11 w-full rounded-[var(--radius-control)] border border-cool bg-white px-3 text-sm text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
               />
               <button
                 type="submit"
                 disabled={packStatus === "pending"}
-                className="rounded-md bg-night px-4 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
+                className="min-h-11 rounded-[var(--radius-control)] bg-night px-4 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
               >
                 {packStatus === "pending"
                   ? "Menyiapkan..."

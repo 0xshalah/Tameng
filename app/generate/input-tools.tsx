@@ -124,10 +124,10 @@ export function InputTools({
     }
   }
 
-  return <div className="flex items-center gap-1">
+  return <div className="flex items-center gap-2">
     <input ref={fileInputRef} type="file" accept=".txt,.md,.markdown,.docx,.pdf,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void upload(file); }} />
-    <button type="button" disabled={disabled || isUploading} onClick={() => fileInputRef.current?.click()} title="Unggah PRD atau dokumen konteks" aria-label="Unggah PRD atau dokumen konteks" className="grid h-8 w-8 place-items-center rounded-lg text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"><AttachIcon /></button>
-    <button type="button" disabled={disabled} onClick={toggleVoice} title={isListening ? "Hentikan voice input" : "Mulai voice input"} aria-label={isListening ? "Hentikan voice input" : "Mulai voice input"} aria-pressed={isListening} className={`grid h-8 w-8 place-items-center rounded-lg transition disabled:cursor-not-allowed disabled:opacity-40 ${isListening ? "bg-pink/15 text-pink ring-1 ring-pink/30" : "text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200"}`}><MicIcon /></button>
+    <button type="button" disabled={disabled || isUploading} onClick={() => fileInputRef.current?.click()} title="Unggah PRD atau dokumen konteks" aria-label="Unggah PRD atau dokumen konteks" className="grid h-11 w-11 place-items-center rounded-[var(--radius-control)] text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40"><AttachIcon /></button>
+    <button type="button" disabled={disabled} onClick={toggleVoice} title={isListening ? "Hentikan voice input" : "Mulai voice input"} aria-label={isListening ? "Hentikan voice input" : "Mulai voice input"} aria-pressed={isListening} className={`grid h-11 w-11 place-items-center rounded-[var(--radius-control)] transition disabled:cursor-not-allowed disabled:opacity-40 ${isListening ? "bg-pink/15 text-pink ring-1 ring-pink/30" : "text-zinc-500 hover:bg-white/[0.06] hover:text-zinc-200"}`}><MicIcon /></button>
     {isUploading && <span className="ml-1 text-[11px] text-zinc-500">Membaca file…</span>}
     {isListening && <span className="ml-1 hidden text-[11px] font-medium text-pink sm:inline">Mendengarkan…</span>}
   </div>;

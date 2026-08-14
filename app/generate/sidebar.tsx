@@ -118,24 +118,24 @@ export function Sidebar({
   }
 
   return (
-    <aside className={`group/sidebar relative flex h-full shrink-0 flex-col border-r border-white/[0.08] bg-[#111016] text-zinc-300 transition-[width] duration-200 ${isCollapsed ? "w-[76px]" : "w-[268px]"} ${mobile ? "w-[268px] shadow-2xl" : ""}`}>
-      <div className={`border-b border-white/[0.08] pb-4 pt-5 ${isCollapsed ? "px-3" : "px-4"}`}>
+    <aside className={`group/sidebar relative flex h-full shrink-0 flex-col border-r border-white/[0.08] bg-[#111016] text-zinc-300 transition-[width] duration-200 ${isCollapsed ? "w-[68px]" : "w-[256px]"} ${mobile ? "w-[288px] shadow-2xl" : ""}`}>
+      <div className={`border-b border-white/[0.08] pb-4 pt-4 ${isCollapsed ? "px-3" : "px-4"}`}>
         <div className={`flex items-center ${isCollapsed ? "justify-center" : "gap-2.5 px-1"}`}>
           <Link href="/" aria-label="Beranda Tameng" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-lime text-ink"><Icon name="shield" className="h-[18px] w-[18px]" /></Link>
           {!isCollapsed && <><Link href="/" className="font-display text-base font-bold tracking-tight text-white">TAMENG<span className="text-lime">.</span></Link><span className="ml-auto rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-500">Agent</span></>}
         </div>
-        <button onClick={onNew} title="Sesi baru" className={`mt-5 flex items-center justify-center gap-2 rounded-xl bg-lime py-2.5 text-sm font-bold text-ink transition hover:bg-[#d5ff70] ${isCollapsed ? "w-full px-2" : "w-full px-3"}`}>
+        <button onClick={onNew} title="Sesi baru" className={`mt-4 flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-lime py-2.5 text-sm font-bold text-ink transition hover:bg-[#d5ff70] ${isCollapsed ? "w-full px-2" : "w-full px-3"}`}>
           <Icon name="plus" className="h-4 w-4" />{!isCollapsed && " Sesi baru"}
         </button>
       </div>
 
-      {!mobile && <button type="button" onClick={toggleCollapsed} aria-label={isCollapsed ? "Perluas sidebar" : "Minimalkan sidebar"} aria-pressed={isCollapsed} title={isCollapsed ? "Perluas sidebar" : "Minimalkan sidebar"} className="absolute -right-3 top-7 z-20 grid h-6 w-6 place-items-center rounded-full border border-white/15 bg-[#24212d] text-zinc-300 shadow-lg transition hover:bg-violet-500 hover:text-white"><Icon name="panel" className={`h-3.5 w-3.5 transition-transform ${isCollapsed ? "rotate-180" : ""}`} /></button>}
+      {!mobile && <button type="button" onClick={toggleCollapsed} aria-label={isCollapsed ? "Perluas sidebar" : "Minimalkan sidebar"} aria-pressed={isCollapsed} title={isCollapsed ? "Perluas sidebar" : "Minimalkan sidebar"} className="absolute -right-3 top-6 z-20 grid h-7 w-7 place-items-center rounded-full border border-white/15 bg-[#24212d] text-zinc-300 shadow-lg transition hover:bg-violet-500 hover:text-white"><Icon name="panel" className={`h-3.5 w-3.5 transition-transform ${isCollapsed ? "rotate-180" : ""}`} /></button>}
 
       <div className={`pt-4 ${isCollapsed ? "px-2" : "px-3"}`}>
         {!isCollapsed && <p className="px-2 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-600">Navigasi</p>}
         <nav className={`${isCollapsed ? "space-y-2" : "mt-2 space-y-1"}`}>
           {navItems.map((item) => (
-            <button key={item.label} type="button" onClick={() => navigate(item.label)} title={isCollapsed ? item.label : undefined} className={`flex w-full items-center rounded-lg text-left text-sm transition ${isCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2"} ${item.active ? "bg-white/[0.08] text-white" : "text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-300"}`}>
+            <button key={item.label} type="button" onClick={() => navigate(item.label)} title={isCollapsed ? item.label : undefined} className={`flex min-h-11 w-full items-center rounded-[var(--radius-control)] text-left text-sm transition ${isCollapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2"} ${item.active ? "bg-white/[0.08] text-white" : "text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-300"}`}>
               <Icon name={item.icon} className="h-4 w-4 shrink-0" />{!isCollapsed && item.label}
             </button>
           ))}
@@ -152,7 +152,7 @@ export function Sidebar({
           ) : sessions.length === 0 ? (
             <div className="mx-1 rounded-xl border border-dashed border-white/[0.09] p-4 text-xs leading-5 text-zinc-500">Belum ada sesi tersimpan. Mulai dari ide pertamamu.</div>
           ) : (
-            <ul className="space-y-1">{sessions.map((session) => <li key={session.id} className={`group flex items-center gap-1 rounded-lg transition ${session.id === activeId ? "bg-violet-400/15" : "hover:bg-white/[0.04]"}`}><button onClick={() => pick(session.id)} className={`min-w-0 flex-1 truncate px-3 py-2 text-left text-sm ${session.id === activeId ? "font-medium text-white" : "text-zinc-500 group-hover:text-zinc-300"}`}>{session.title}</button><button onClick={() => remove(session.id)} aria-label={`Hapus sesi ${session.title}`} className="mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-zinc-600 opacity-0 transition hover:bg-pink/10 hover:text-pink group-hover:opacity-100"><Icon name="trash" className="h-3.5 w-3.5" /></button></li>)}</ul>
+            <ul className="space-y-1">{sessions.map((session) => <li key={session.id} className={`group flex items-center gap-1 rounded-lg transition ${session.id === activeId ? "bg-violet-400/15" : "hover:bg-white/[0.04]"}`}><button onClick={() => pick(session.id)} className={`min-w-0 flex-1 truncate px-3 py-2 text-left text-sm ${session.id === activeId ? "font-medium text-white" : "text-zinc-500 group-hover:text-zinc-300"}`}>{session.title}</button><button onClick={() => remove(session.id)} aria-label={`Hapus sesi ${session.title}`} className="mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-[var(--radius-control)] text-zinc-600 opacity-0 transition hover:bg-pink/10 hover:text-pink group-hover:opacity-100 focus-visible:opacity-100"><Icon name="trash" className="h-3.5 w-3.5" /></button></li>)}</ul>
           )}
         </div>
       </div>}
