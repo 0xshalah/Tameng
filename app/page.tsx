@@ -64,8 +64,8 @@ const features = [
   },
   {
     n: "06",
-    title: "Akun Google & riwayat tersimpan",
-    body: "Sekali masuk pakai Google, semua sesi generate kamu kesinkron dan bisa dilanjut dari perangkat mana pun. Datamu? Bisa diekspor atau dihapus kapan aja — kamu pegang kendali.",
+    title: "Akun Google/Email & riwayat tersimpan",
+    body: "Masuk pakai Google atau email — semua sesi generate kamu kesinkron dan bisa dilanjut dari perangkat mana pun. Datamu? Bisa diekspor atau dihapus kapan aja — kamu pegang kendali.",
   },
 ];
 
@@ -121,7 +121,7 @@ const faqs = [
   },
   {
     q: "Ide app-ku disimpan nggak?",
-    a: "Waitlist cuma nyimpen email kamu. Waktu generatornya jalan, idemu diproses jadi spec dan nggak disimpen mentah di database kami. Sama kayak aturan yang kami wajibin ke app yang kamu bangun: data secukupnya aja.",
+    a: "Kalau kamu masuk (Google atau email), idemu tersimpan di akunmu supaya sesi bisa dibuka dan dilanjut lagi. Kalau belum masuk, generator tetap bisa dicoba dan idemu tidak kami simpan. Apapun itu, kamu pegang kendali penuh: ekspor atau hapus datamu kapan saja lewat Pengaturan. Sama kayak aturan yang kami wajibin ke app yang kamu bangun: data secukupnya aja.",
   },
   {
     q: "Berapa harganya?",
@@ -246,6 +246,12 @@ function WorkspaceMockup() {
           </span>
           <span className="rounded-full border border-hairline bg-white/5 px-2.5 py-1 font-mono text-[10px] text-lime">
             data pribadi ✓
+          </span>
+          <span className="rounded-full border border-hairline bg-white/5 px-2.5 py-1 font-mono text-[10px] text-lime">
+            pembayaran ✓
+          </span>
+          <span className="rounded-full border border-hairline bg-white/5 px-2.5 py-1 font-mono text-[10px] text-lime">
+            upload file ✓
           </span>
           <span className="rounded-full border border-hairline bg-white/5 px-2.5 py-1 font-mono text-[10px] text-lime">
             role admin ✓
@@ -564,8 +570,9 @@ export default function Home() {
               ))}
             </div>
             <p className="mt-8 text-sm leading-relaxed text-muted-dark">
-              Oh ya — masuk pakai Google biar riwayat sesimu kesimpen
-              otomatis. Bisa dilanjut kapan pun, dari perangkat mana pun.
+              Oh ya — masuk pakai Google atau email biar riwayat sesimu
+              kesimpen otomatis. Bisa dilanjut kapan pun, dari perangkat mana
+              pun.
             </p>
           </div>
         </section>
@@ -728,8 +735,9 @@ export default function Home() {
                   app kamu
                 </h2>
                 <p className="mt-6 text-lg leading-relaxed text-muted-light">
-                  Tameng lagi dibangun. Kasih email kamu di sini — nanti kami
-                  kabari akses awal plus Build Pack gratis begitu launch.
+                  Fitur intinya sudah bisa kamu coba sekarang. Versi berbayar
+                  menyusul — kasih email kamu di sini biar kebagian akses awal
+                  plus harga early-bird.
                 </p>
                 <div className="mt-8">
                   <WaitlistFormLazy />
