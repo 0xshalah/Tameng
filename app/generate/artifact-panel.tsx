@@ -70,7 +70,7 @@ export function ArtifactPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-white xl:static xl:z-auto xl:w-[460px] xl:shrink-0 xl:border-l xl:border-cloud">
+    <div className="fixed inset-0 z-40 flex min-h-0 flex-col overflow-hidden bg-white xl:static xl:z-auto xl:h-full xl:w-[460px] xl:shrink-0 xl:border-l xl:border-cloud">
       <div className="flex items-center justify-between border-b border-cloud px-6 py-4">
         <h2 className="font-display text-lg font-medium tracking-tight text-ink">
           Artifact: PRD
@@ -84,7 +84,7 @@ export function ArtifactPanel({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
         {demoMode && (
           <p className="mb-5 inline-block rounded-full bg-cool px-3 py-1 text-xs font-semibold uppercase tracking-[0.25px] text-ink">
             Mode demo — sambungkan API key untuk hasil AI sungguhan

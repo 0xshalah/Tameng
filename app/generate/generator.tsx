@@ -335,7 +335,7 @@ export function Generator() {
         </div>
       )}
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.08] bg-[#111016]/95 px-3 sm:h-16 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button onClick={() => setMobileNavOpen(true)} aria-label="Buka navigasi" className="grid h-9 w-9 place-items-center rounded-lg text-zinc-400 hover:bg-white/[0.06] hover:text-white lg:hidden"><Icon name="menu" /></button>
@@ -353,9 +353,9 @@ export function Generator() {
           </div>
         </header>
 
-        <div className="relative flex min-h-0 flex-1">
-          <section className="flex min-w-0 flex-1 flex-col bg-[radial-gradient(circle_at_50%_-20%,rgba(106,95,193,0.18),transparent_35%),#0c0b10]">
-            <div className="flex-1 overflow-y-auto">
+        <div className="relative flex min-h-0 flex-1 overflow-hidden">
+          <section className="flex min-h-0 min-w-0 flex-1 flex-col bg-[radial-gradient(circle_at_50%_-20%,rgba(106,95,193,0.18),transparent_35%),#0c0b10]">
+            <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:px-8 sm:py-10">
                 <AgentActivity ws={ws} pending={isPending} />
                 {ws.step === "empty" ? (
