@@ -7,6 +7,23 @@ export const waitlistSchema = z.object({
 
 export type WaitlistInput = z.infer<typeof waitlistSchema>;
 
+export const authCredentialsSchema = z.object({
+  email: z.email().max(254),
+  password: z.string().min(8).max(72),
+});
+
+export const emailOnlySchema = z.object({
+  email: z.email().max(254),
+});
+
+export const resetPasswordSchema = z.object({
+  password: z.string().min(8).max(72),
+  confirmPassword: z.string().min(8).max(72),
+}).refine((d) => d.password === d.confirmPassword, {
+  message: "Konfirmasi password tidak sama.",
+  path: ["confirmPassword"],
+});
+
 export const ideaSchema = z.object({
   idea: z.string().trim().min(20, "Ide terlalu pendek").max(2000),
 });
