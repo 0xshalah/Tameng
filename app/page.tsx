@@ -121,7 +121,7 @@ const faqs = [
   },
   {
     q: "Ide app-ku disimpan nggak?",
-    a: "Kalau kamu masuk (Google atau email), idemu tersimpan di akunmu supaya sesi bisa dibuka dan dilanjut lagi. Kalau belum masuk, generator tetap bisa dicoba dan idemu tidak kami simpan. Apapun itu, kamu pegang kendali penuh: ekspor atau hapus datamu kapan saja lewat Pengaturan. Sama kayak aturan yang kami wajibin ke app yang kamu bangun: data secukupnya aja.",
+    a: "Generate pertama bisa kamu coba tanpa login — dan idemu tidak kami simpan. Setelah itu perlu masuk (pakai Google atau email, gratis), dan sesi kamu tersimpan supaya bisa dibuka dan dilanjut lagi. Tetap kamu yang pegang kendali penuh: ekspor atau hapus datamu kapan aja lewat Pengaturan. Sama kayak aturan yang kami wajibin ke app yang kamu bangun: data secukupnya aja.",
   },
   {
     q: "Berapa harganya?",
@@ -136,8 +136,8 @@ const plans = [
     period: "selamanya",
     tagline: "Buat icip-icip dulu",
     features: [
-      "Security Pack baseline (CLAUDE.md + .cursorrules)",
-      "Workspace chat + generator PRD demo",
+      "1x coba penuh tanpa login — rasakan dulu sebelum daftar",
+      "Workspace chat + generator PRD",
       "3 Build Pack per 24 jam",
     ],
     cta: "Ambil Gratis",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { askTamengAction, generatePrdAction } from "./actions";
 import { ArtifactPanel } from "./artifact-panel";
 import { Sidebar } from "./sidebar";
@@ -111,6 +112,7 @@ export function Generator() {
   const [ideaInput, setIdeaInput] = useState("");
   const [artifactOpen, setArtifactOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsLogin, setNeedsLogin] = useState(false);
   const [isPending, startTransition] = useTransition();
   const flowStartRef = useRef<number | null>(null);
   const streamEndRef = useRef<HTMLDivElement | null>(null);
@@ -230,6 +232,7 @@ export function Generator() {
 
   function generate() {
     setError(null);
+    setNeedsLogin(false);
     track("security_toggles_set", {
       toggle_count: Object.values(ws.toggles).filter(Boolean).length,
     });
@@ -240,6 +243,9 @@ export function Generator() {
         toggles: ws.toggles,
       });
       if (!res.ok || !res.prd) {
+        if (res.needsLogin) {
+          setNeedsLogin(true);
+        }
         setError(res.error ?? "Ada yang salah. Coba lagi ya.");
         return;
       }
@@ -261,6 +267,7 @@ export function Generator() {
     setChatInput("");
     setArtifactOpen(false);
     setError(null);
+    setNeedsLogin(false);
     saveToastRef.current = false;
     window.history.replaceState(null, "", "/generate");
   }
@@ -423,10 +430,29 @@ export function Generator() {
                       >
                         {isPending ? "Tameng lagi nulis PRD..." : "Generate PRD"}
                       </button>
-                      {error && (
+                      {error && !needsLogin && (
                         <p className="mt-3 text-sm font-medium text-pink">
                           {error}
                         </p>
+                      )}
+                      {needsLogin && (
+                        <div className="mt-4 rounded-xl border border-viol/40 bg-white p-5">
+                          <p className="font-display text-base font-medium text-ink">
+                            Satunya lagi butuh login 😉
+                          </p>
+                          <p className="mt-2 text-sm leading-relaxed text-muted-light">
+                            Coba gratis pertama sudah kepakai — wajar sih,
+                            memang nagih. Masuk (gratis, via Google atau
+                            email) biar bisa lanjut generate dan sesi kamu
+                            tersimpan.
+                          </p>
+                          <Link
+                            href="/login?next=/generate"
+                            className="mt-4 inline-block rounded-md bg-night px-5 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
+                          >
+                            Masuk buat lanjut
+                          </Link>
+                        </div>
                       )}
                     </div>
                   )}

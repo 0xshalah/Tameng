@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { getProvider } from "@/lib/ai/provider";
+import { withDb } from "@/lib/db";
 import { createClient } from "@/lib/supabase";
 import { answersSchema, ideaSchema, prdSchema, securityTogglesSchema } from "@/lib/schemas";
 
@@ -17,9 +18,12 @@ export type GenerateState = {
   ok: boolean;
   demoMode?: boolean;
   generationId?: string;
+  needsLogin?: boolean;
   prd?: ReturnType<typeof prdSchema.parse>;
   error?: string;
 };
+
+const ANON_GENERATION_LIMIT = 1;
 
 export async function askTamengAction(
   _prev: ClarifyState,
@@ -60,6 +64,38 @@ export async function generatePrdAction(payload: {
     return { ok: false, error: "Datanya belum lengkap. Coba ulangi dari awal ya." };
   }
 
+  const supabase = createClient();
+  const forwarded = (await headers()).get("x-forwarded-for");
+  const ip = forwarded?.split(",")[0]?.trim() || "unknown";
+  const ipSalt = process.env.ADMIN_SALT ?? "tameng-default-salt";
+  const ipHash = createHash("sha256").update(`${ip}:${ipSalt}`).digest("hex");
+
+  let userId: string | null = null;
+  if (supabase) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    userId = user?.id ?? null;
+  }
+
+  if (!userId && supabase) {
+    const anonCount = await withDb<number>(async (client) => {
+      const res = await client.query(
+        "select count(*)::int as n from generation_log where ip_hash = $1",
+        [ipHash],
+      );
+      return res.rows[0].n;
+    });
+    if ((anonCount ?? 0) >= ANON_GENERATION_LIMIT) {
+      return {
+        ok: false,
+        needsLogin: true,
+        error:
+          "Coba gratis pertamamu sudah dipakai. Masuk (gratis) biar bisa lanjut generate — sekalian biar sesimu tersimpan.",
+      };
+    }
+  }
+
   const provider = getProvider();
   const raw = await provider.generatePrd(
     idea.data.idea,
@@ -72,14 +108,9 @@ export async function generatePrdAction(payload: {
     return { ok: false, error: "Hasil generate nggak valid. Coba sekali lagi ya." };
   }
 
-  const supabase = createClient();
   let generationId: string | undefined;
   if (supabase) {
     const ideaHash = createHash("sha256").update(idea.data.idea).digest("hex");
-    const forwarded = (await headers()).get("x-forwarded-for");
-    const ip = forwarded?.split(",")[0]?.trim() || "unknown";
-    const ipSalt = process.env.ADMIN_SALT ?? "tameng-default-salt";
-    const ipHash = createHash("sha256").update(`${ip}:${ipSalt}`).digest("hex");
 
     const { data, error: logError } = await supabase
       .from("generation_log")
