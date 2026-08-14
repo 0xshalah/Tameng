@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useActionState } from "react";
 import { GoogleLoginButton } from "./google-login-button";
 import {
+  loginWithGoogle,
   requestPasswordReset,
   signInWithEmail,
   signUpWithEmail,
@@ -158,13 +159,14 @@ export function LoginClient({ next }: { next: string | null }) {
         ))}
       </div>
 
-      <div className="mt-6">
+      <form action={loginWithGoogle} className="mt-6">
+        {next && <input type="hidden" name="next" value={next} />}
         <GoogleLoginButton />
-        <div className="my-5 flex items-center gap-3">
-          <span className="h-px flex-1 bg-cool" aria-hidden="true" />
-          <span className="text-sm text-muted-light">atau pakai email</span>
-          <span className="h-px flex-1 bg-cool" aria-hidden="true" />
-        </div>
+      </form>
+      <div className="my-5 flex items-center gap-3">
+        <span className="h-px flex-1 bg-cool" aria-hidden="true" />
+        <span className="text-sm text-muted-light">atau pakai email</span>
+        <span className="h-px flex-1 bg-cool" aria-hidden="true" />
       </div>
 
       <form action={authAction} className="space-y-4">
