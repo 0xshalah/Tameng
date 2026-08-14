@@ -117,7 +117,7 @@ export function ArtifactPanel({
             Target pengguna
           </h4>
           <div className="mt-2 flex flex-wrap gap-2">
-            {prd.targetUsers.map((u) => (
+            {(prd.targetUsers ?? []).map((u) => (
               <span
                 key={u}
                 className="rounded-full border border-cloud bg-soft px-3 py-1 text-xs font-medium text-ink"
@@ -128,22 +128,24 @@ export function ArtifactPanel({
           </div>
         </section>
 
-        <section className="mt-6">
-          <h4 className="text-sm font-bold uppercase tracking-[0.2px] text-viol">
-            Success metrics
-          </h4>
-          <ul className="mt-2 space-y-1.5">
-            {prd.successMetrics.map((m) => (
-              <li
-                key={m}
-                className="flex gap-2 text-sm leading-relaxed text-muted-light"
-              >
-                <span aria-hidden="true" className="mt-0.5 text-lime">●</span>
-                {m}
-              </li>
-            ))}
-          </ul>
-        </section>
+        {(prd.successMetrics ?? []).length > 0 && (
+          <section className="mt-6">
+            <h4 className="text-sm font-bold uppercase tracking-[0.2px] text-viol">
+              Success metrics
+            </h4>
+            <ul className="mt-2 space-y-1.5">
+              {(prd.successMetrics ?? []).map((m) => (
+                <li
+                  key={m}
+                  className="flex gap-2 text-sm leading-relaxed text-muted-light"
+                >
+                  <span aria-hidden="true" className="mt-0.5 text-lime">●</span>
+                  {m}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="mt-6">
           <h4 className="text-sm font-bold uppercase tracking-[0.2px] text-viol">
@@ -167,7 +169,7 @@ export function ArtifactPanel({
             Functional requirements
           </h4>
           <ul className="mt-2 space-y-3">
-            {prd.functionalRequirements.map((fr) => (
+            {(prd.functionalRequirements ?? []).map((fr) => (
               <li key={fr.id} className="rounded-lg border border-cloud bg-soft p-3">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xs font-bold text-ink">
@@ -183,7 +185,7 @@ export function ArtifactPanel({
                   {fr.statement}
                 </p>
                 <ul className="mt-2 space-y-1">
-                  {fr.acceptance.slice(0, 2).map((a, i) => (
+                  {(fr.acceptance ?? []).slice(0, 2).map((a, i) => (
                     <li
                       key={i}
                       className="text-xs leading-relaxed text-muted-light"
@@ -191,10 +193,10 @@ export function ArtifactPanel({
                       ▸ {a}
                     </li>
                   ))}
-                  {fr.acceptance.length > 2 && (
+                  {(fr.acceptance ?? []).length > 2 && (
                     <li className="text-xs italic text-muted-light">
-                      +{fr.acceptance.length - 2} acceptance criteria lagi di
-                      PRD.md penuh
+                      +{(fr.acceptance ?? []).length - 2} acceptance criteria
+                      lagi di PRD.md penuh
                     </li>
                   )}
                 </ul>
@@ -203,13 +205,13 @@ export function ArtifactPanel({
           </ul>
         </section>
 
-        {prd.openQuestions.length > 0 && (
+        {(prd.openQuestions ?? []).length > 0 && (
           <section className="mt-6">
             <h4 className="text-sm font-bold uppercase tracking-[0.2px] text-viol">
               Butuh klarifikasi
             </h4>
             <ul className="mt-2 space-y-2">
-              {prd.openQuestions.map((q) => (
+              {(prd.openQuestions ?? []).map((q) => (
                 <li
                   key={q}
                   className="rounded-lg border border-pink/40 bg-pink/5 p-3 text-xs leading-relaxed text-ink"
