@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import mammoth from "mammoth";
-import { PDFParse } from "pdf-parse";
+import pdfParse from "pdf-parse/lib/pdf-parse.js";
 
 export const runtime = "nodejs";
 
@@ -33,13 +33,8 @@ async function extractText(file: File, extension: string, buffer: Buffer) {
   }
 
   if (extension === "pdf") {
-    const parser = new PDFParse({ data: buffer });
-    try {
-      const result = await parser.getText();
-      return result.text;
-    } finally {
-      await parser.destroy();
-    }
+    const result = await pdfParse(buffer);
+    return result.text;
   }
 
   return "";
