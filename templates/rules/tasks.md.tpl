@@ -69,6 +69,15 @@ terverifikasi lewat pengujian nyata, bukan asumsi.
 - [ ] Mass assignment: client mengirim field terlarang (mis. role/is_admin) di body → field itu tidak tersimpan.
 - [ ] Produksi: /health dan /health/ready menjawab; log terstruktur tanpa PII/secret; seluruh konfigurasi lewat env; tidak ada endpoint debug/usang yang terbuka.
 
+### UI/UX & Notifikasi (Heuristics Nielsen + WCAG 4.1.3)
+- [ ] Setiap aksi penting punya umpan balik ≤100ms; tidak ada alur buntu tanpa jalan keluar (batal/undo/kembali).
+- [ ] Navigasi utama 3–5 item; satu CTA primer per layar; target sentuh primer ≥44×44px di mobile.
+- [ ] Empty state menjelaskan langkah pertama + tombol aksi; tidak ada layar kosong polos.
+- [ ] Toast hanya untuk konfirmasi ringan (bukan error kritis); durasi sesuai rumus (min 2 detik, max 7 detik); satu per layar; toast beraksi tidak auto-dismiss.
+- [ ] Toast terjangkau screen reader: role="status" (polite) untuk rutin, role="alert" hanya error urgent; live region ada di DOM sebelum pesan ditulis; toast interaktif menjadi dialog dengan focus management.
+- [ ] Dark patterns: tidak ada urgency palsu, consent pre-checked, alur batal yang dipersulit, atau confirmshaming; pembatalan semudah pendaftaran.
+- [ ] Ukur: task success rate alur kritis (target ≥80%); bila memungkinkan uji SUS (target ≥68).
+
 ### Frontend & Aksesibilitas (WCAG 2.2 AA)
 - [ ] Keyboard: seluruh fungsi bisa dipakai tanpa mouse (Tab/Enter/Space/Escape); indikator fokus terlihat jelas.
 - [ ] Label: semua input punya label terhubung (bukan placeholder saja); pesan error terhubung ke field.

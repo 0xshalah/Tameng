@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { askTamengAction, generatePrdAction } from "./actions";
 import { ArtifactPanel } from "./artifact-panel";
 import { Sidebar } from "./sidebar";
+import { useToast } from "@/app/components/toast";
 import { UserMenu } from "@/app/components/user-menu";
 import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
@@ -113,6 +114,8 @@ export function Generator() {
   const [isPending, startTransition] = useTransition();
   const flowStartRef = useRef<number | null>(null);
   const streamEndRef = useRef<HTMLDivElement | null>(null);
+  const saveToastRef = useRef(false);
+  const showToast = useToast();
 
   useEffect(() => {
     streamEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -155,6 +158,10 @@ export function Generator() {
     void persistSession(next).then((id) => {
       if (id && id !== next.sessionId) {
         setWs((cur) => (cur.sessionId ? cur : { ...cur, sessionId: id }));
+        if (!saveToastRef.current) {
+          saveToastRef.current = true;
+          showToast("Sesi tersimpan otomatis");
+        }
       }
     });
   }
@@ -254,6 +261,7 @@ export function Generator() {
     setChatInput("");
     setArtifactOpen(false);
     setError(null);
+    saveToastRef.current = false;
     window.history.replaceState(null, "", "/generate");
   }
 

@@ -358,6 +358,54 @@ const polaFrontend: RuleBlock = {
   lovable: `Frontend standards: server-render the main content and keep client components interactive leaves; never duplicate server data into client state; validate every form with one shared Zod schema on both client and server with per-field errors and no double submits; design every loading state (skeletons mirroring final layout), empty state (message + next action), and error state (clear message + retry), using optimistic updates only for low-risk actions with rollback; meet WCAG 2.2 AA (semantic HTML, labeled inputs, keyboard navigation with visible focus, >=24px touch targets, 4.5:1 contrast in both themes, skip-link, reduced-motion support); stay within Core Web Vitals budgets (LCP <=2.5s, INP <=200ms, CLS <=0.1) via preloads, font swap, optimized images, explicit media dimensions; use semantic design tokens so dark mode only swaps token values.`,
 };
 
+const polaUiux: RuleBlock = {
+  id: "pola-uiux",
+  claude: `## Pola UI/UX — Heuristics, Kognitif, Toast, & Anti Dark Patterns (berlaku selalu)
+
+### Heuristics Nielsen (versi actionable)
+1. Setiap aksi mendapat umpan balik jelas dalam ≤100ms (state tombol, indikator proses, hasil).
+2. Konsisten: istilah, warna, posisi, dan perilaku elemen sama di seluruh aplikasi.
+3. Pengguna selalu punya jalan keluar (batal, undo, kembali) — tidak ada alur buntu.
+4. Error dicegah sebelum terjadi: konfirmasi aksi destruktif, batasan input, default aman.
+5. Recognition, bukan recall: tampilkan pilihan (dropdown, saran, riwayat) — jangan paksa menghafal.
+6. Satu layar = satu tujuan; setiap elemen harus melayani tujuan itu, sisanya hapus (minimalisme fungsional).
+7. Pesan error menjelaskan APA yang salah dan CARA memperbaikinya — bukan kode teknis.
+8. Pengguna mahir dapat shortcut tanpa mengganggu pemula.
+9. Bantuan kontekstual dekat titik bingung (tooltip/hint), bukan terkubur di halaman bantuan.
+10. Bahasa sistem = bahasa pengguna, bukan jargon internal.
+
+### Hukum Kognitif
+11. Navigasi utama maksimal 3–5 item (Miller's Law); sisanya di menu sekunder.
+12. Satu CTA primer per layar (Hick's Law); aksi lain menjadi secondary/ghost.
+13. Target sentuh aksi primer minimal 44×44px di mobile (batas bawah WCAG 24×24px) dengan jarak antar target yang cukup.
+14. Progressive disclosure sebagai default alur kompleks: tampilkan yang relevan untuk langkah sekarang, sisanya on-demand. Untuk produk AI: tampilkan output dulu, reasoning kemudian, kontrol terakhir.
+
+### Onboarding & Empty State
+15. Nilai produk harus terlihat dalam 10 detik pertama; minta izin/data hanya setelah nilai terbukti.
+16. Empty state = ajakan aksi (jelaskan + tombol langkah pertama), bukan layar kosong.
+
+### Toast / Notifikasi Ringan
+17. Toast hanya untuk konfirmasi ringan dan status proses (tersimpan, ekspor selesai) — DILARANG untuk error kritis atau keputusan penting; untuk itu pakai pesan inline yang tidak hilang, banner, atau dialog.
+18. Durasi: rumus ≈ 50ms × jumlah karakter, minimum 2 detik, maksimum 7 detik; pesan >140 karakter tidak boleh auto-dismiss. Animasi masuk 200–400ms, keluar 700–1500ms. Toast beraksi (Undo/Retry) tidak auto-dismiss; toast negatif tidak auto-fade.
+19. Satu toast per layar (yang baru mengganti); desktop bottom-right, mobile top-center atau bottom full-width; jangan menutupi konten penting atau navigasi.
+20. Aksesibilitas (WCAG 4.1.3 Status Messages): toast diumumkan lewat ARIA live region TANPA memindah fokus — rutin pakai \`role="status"\`/\`aria-live="polite"\`, hanya error urgent yang \`role="alert"\`. Live region harus sudah ada di DOM sebelum pesan ditulis. Toast berisi tombol/link bukan live region — jadikan dialog dengan focus management.
+
+### Anti Dark Patterns (wajib — risiko hukum EU DFA/FTC bila dilanggar)
+21. DILARANG: urgency/scarcity palsu, consent pre-checked (harus opt-in), alur pembatalan yang dipersulit (roach motel), confirmshaming, forced continuity, iklan yang disamarkan sebagai konten.
+22. Membatalkan harus semudah mendaftarkan; harga dan syarat ditampilkan SEBELUM pembayaran, bukan setelahnya.
+
+### Metrik UX (ukur, jangan klaim)
+23. Target: task success rate ≥80% pada alur kritis; SUS ≥68 (ideal >75); error rate turun dari waktu ke waktu. Ukur lewat uji sederhana sebelum mengklaim "user-friendly".`,
+  cursor: `- Nielsen: feedback <=100ms on every action; consistent terms/colors/placement; always an exit (cancel/undo/back); prevent errors with confirmations + safe defaults; recognition over recall; one goal per screen; errors state what went wrong and how to fix; power-user shortcuts; contextual help; user's language, no jargon.
+- Cognitive: max 3-5 primary nav items (Miller); one primary CTA per screen (Hick); primary touch targets >=44x44px mobile (WCAG floor 24px); progressive disclosure by default (AI products: output first, reasoning next, controls last).
+- Onboarding shows value within 10 seconds; permissions only after value; empty states prompt the first action.
+- Toasts for light confirmations only; never for critical errors/decisions (use inline/banner/dialog); duration ~50ms per character (min 2s, max 7s; >140 chars never auto-dismiss); enter 200-400ms / exit 700-1500ms; one toast at a time (new replaces); desktop bottom-right, mobile top-center/bottom full-width; toasts with actions never auto-dismiss; negative toasts don't auto-fade.
+- WCAG 4.1.3: announce toasts via ARIA live regions without moving focus; role="status"/polite routine, role="alert" urgent only; live region in DOM before text; interactive toasts become dialogs with focus management.
+- Dark patterns banned (EU DFA/FTC legal risk): fake urgency/scarcity, pre-checked consent, roach-motel cancellation, confirmshaming, forced continuity, disguised ads; cancel as easy as subscribe; terms shown before payment.
+- UX targets: task success >=80% critical flows; SUS >=68; measure before claiming usability.`,
+  lovable: `UI/UX standards: every action gets feedback within 100ms; consistent terms, colors and placement everywhere; every flow has an exit (cancel/undo/back); prevent errors with confirmations and safe defaults; recognition over recall; one goal and one primary CTA per screen; nav limited to 3-5 items; primary touch targets >=44px on mobile; progressive disclosure (AI outputs shown first, reasoning then controls); value visible within 10 seconds; empty states prompt the first action. Toasts only for light confirmations — never critical errors (inline/banner/dialog instead) — with duration ~50ms/character (min 2s max 7s), one at a time, bottom-right on desktop / top-center on mobile, never auto-dismissing toasts with actions, announced via role="status"/polite live regions (role="alert" for urgent errors only, region mounted before text). Dark patterns banned: no fake urgency, no pre-checked consent, no hard-to-cancel flows, no confirmshaming; cancellation as easy as signup; terms before payment. Measure task success >=80% on critical flows before claiming usability.`,
+};
+
 export function collectBlocks(toggles: SecurityToggles): RuleBlock[] {
   const blocks: RuleBlock[] = [
     baseline,
@@ -368,6 +416,7 @@ export function collectBlocks(toggles: SecurityToggles): RuleBlock[] {
     polaData,
     produksi,
     polaFrontend,
+    polaUiux,
   ];
   if (toggles.hasLogin) blocks.push(auth);
   if (toggles.hasRoles) blocks.push(rbac);

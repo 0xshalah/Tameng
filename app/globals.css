@@ -76,10 +76,28 @@ body {
   }
 }
 
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-in {
+  animation: toast-in 0.25s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     transition: none;
     transition-delay: 0ms;
+  }
+  .toast-in {
+    animation: none;
   }
   .animate-glow {
     animation: none;

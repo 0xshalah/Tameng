@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useToast } from "@/app/components/toast";
 import { UserMenu } from "@/app/components/user-menu";
 import { createClient } from "@/lib/supabase/client";
 import type { WorkspaceState } from "./generator";
@@ -24,6 +25,7 @@ export function Sidebar({
   const [checked, setChecked] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const showToast = useToast();
 
   useEffect(() => {
     const supabase = createClient();
@@ -78,9 +80,14 @@ export function Sidebar({
     e.stopPropagation();
     const supabase = createClient();
     if (!supabase) return;
-    await supabase.from("sessions").delete().eq("id", id);
+    const { error } = await supabase.from("sessions").delete().eq("id", id);
+    if (error) {
+      showToast("Gagal menghapus sesi. Coba lagi ya.", "error");
+      return;
+    }
     if (id === activeId) onNew();
     setSessions((list) => list.filter((s) => s.id !== id));
+    showToast("Sesi dihapus.");
   }
 
   return (

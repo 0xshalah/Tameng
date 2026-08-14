@@ -270,6 +270,7 @@ export const mockProvider: AiProvider = {
         "0 temuan high/critical pada Security Pass sebelum launch",
         "Lighthouse mobile kategori performance >= 90",
         "Alur inti selesai digunakan pengguna baru tanpa bantuan dalam uji coba pertama",
+        "Task success rate >= 80% pada alur kritis; SUS >= 68 bila diujikan",
       ],
       functionalRequirements: requirements,
       dataModel,

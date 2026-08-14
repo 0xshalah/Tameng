@@ -12,7 +12,8 @@ const STANDARDS = [
   "WCAG 2.2 AA",
   "Core Web Vitals",
   "UU PDP No. 27/2022",
-  "EARS Requirements",
+  "Nielsen Heuristics",
+  "No Dark Patterns",
 ];
 
 const stats = [

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ToastProvider } from "@/app/components/toast";
 import { Generator } from "./generator";
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function GeneratePage() {
-  return <Generator />;
+  return (
+    <ToastProvider>
+      <Generator />
+    </ToastProvider>
+  );
 }
