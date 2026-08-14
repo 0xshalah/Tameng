@@ -32,6 +32,20 @@ const EMPTY_TOGGLES: SecurityToggles = {
   hasRoles: false,
 };
 
+const DRAFT_KEY = "tameng-anonymous-draft";
+
+function safeWorkspaceState(raw: unknown): WorkspaceState {
+  const base = EMPTY_STATE;
+  if (!raw || typeof raw !== "object") return base;
+  const s = raw as Partial<WorkspaceState>;
+  return {
+    ...base,
+    ...s,
+    sessionId: null,
+    toggles: { ...EMPTY_TOGGLES, ...(s.toggles ?? {}) },
+  };
+}
+
 const EMPTY_STATE: WorkspaceState = {
   sessionId: null,
   step: "empty",
@@ -149,10 +163,52 @@ export function Generator() {
     // hanya saat mount
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("session")) return;
+    const timer = setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        const restored = safeWorkspaceState(JSON.parse(raw));
+        if (restored.step !== "empty" && restored.idea) {
+          setWs(restored);
+          setArtifactOpen(Boolean(restored.prd));
+        }
+      } catch {
+        clearDraft();
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+    // hanya saat mount
+  }, []);
+
   function hydrate(state: WorkspaceState, id: string) {
-    setWs({ ...state, sessionId: id });
+    setWs({
+      ...EMPTY_STATE,
+      ...state,
+      sessionId: id,
+      toggles: { ...EMPTY_TOGGLES, ...(state.toggles ?? {}) },
+    });
     setError(null);
+    setNeedsLogin(false);
     setArtifactOpen(Boolean(state.prd));
+  }
+
+  function saveDraftForLogin(state: WorkspaceState) {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+    } catch {
+      // penyimpanan lokal penuh/diblokir — abaikan, alur login tetap jalan
+    }
+  }
+
+  function clearDraft() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // abaikan
+    }
   }
 
   function commit(next: WorkspaceState) {
@@ -244,6 +300,7 @@ export function Generator() {
       });
       if (!res.ok || !res.prd) {
         if (res.needsLogin) {
+          saveDraftForLogin(ws);
           setNeedsLogin(true);
         }
         setError(res.error ?? "Ada yang salah. Coba lagi ya.");
@@ -257,6 +314,7 @@ export function Generator() {
         generationId: res.generationId ?? null,
       };
       setArtifactOpen(true);
+      clearDraft();
       commit(next);
     });
   }
@@ -268,6 +326,7 @@ export function Generator() {
     setArtifactOpen(false);
     setError(null);
     setNeedsLogin(false);
+    clearDraft();
     saveToastRef.current = false;
     window.history.replaceState(null, "", "/generate");
   }
@@ -443,8 +502,9 @@ export function Generator() {
                           <p className="mt-2 text-sm leading-relaxed text-muted-light">
                             Coba gratis pertama sudah kepakai — wajar sih,
                             memang nagih. Masuk (gratis, via Google atau
-                            email) biar bisa lanjut generate dan sesi kamu
-                            tersimpan.
+                            email) — begitu masuk, workspace ini balik
+                            otomatis persis seperti sekarang, tinggal lanjut
+                            generate.
                           </p>
                           <Link
                             href="/login?next=/generate"

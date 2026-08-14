@@ -6,6 +6,15 @@ import { getProvider } from "@/lib/ai/provider";
 import { withDb } from "@/lib/db";
 import { createClient } from "@/lib/supabase";
 import { answersSchema, ideaSchema, prdSchema, securityTogglesSchema } from "@/lib/schemas";
+import type { SecurityToggles } from "@/lib/ai/types";
+
+const DEFAULT_TOGGLES: SecurityToggles = {
+  hasLogin: false,
+  hasPersonalData: false,
+  hasPayments: false,
+  hasFileUploads: false,
+  hasRoles: false,
+};
 
 export type ClarifyState = {
   ok: boolean;
@@ -49,19 +58,21 @@ export async function askTamengAction(
 export async function generatePrdAction(payload: {
   idea: string;
   answers: string[];
-  toggles: {
-    hasLogin: boolean;
-    hasPersonalData: boolean;
-    hasPayments: boolean;
-    hasFileUploads: boolean;
-  };
+  toggles: Partial<SecurityToggles>;
 }): Promise<GenerateState> {
   const idea = ideaSchema.safeParse({ idea: payload.idea });
   const answers = answersSchema.safeParse({ answers: payload.answers });
-  const toggles = securityTogglesSchema.safeParse(payload.toggles);
+  const toggles = securityTogglesSchema.safeParse({
+    ...DEFAULT_TOGGLES,
+    ...(payload.toggles ?? {}),
+  });
 
   if (!idea.success || !answers.success || !toggles.success) {
-    return { ok: false, error: "Datanya belum lengkap. Coba ulangi dari awal ya." };
+    return {
+      ok: false,
+      error:
+        "Datanya belum lengkap. Mulai sesi baru, atau buka sesi lamamu dari sidebar ya.",
+    };
   }
 
   const supabase = createClient();
@@ -81,7 +92,7 @@ export async function generatePrdAction(payload: {
   if (!userId && supabase) {
     const anonCount = await withDb<number>(async (client) => {
       const res = await client.query(
-        "select count(*)::int as n from generation_log where ip_hash = $1",
+        "select count(*)::int as n from generation_log where ip_hash = $1 and created_at > now() - interval '24 hours'",
         [ipHash],
       );
       return res.rows[0].n;
