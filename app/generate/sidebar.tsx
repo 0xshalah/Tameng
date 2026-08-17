@@ -17,10 +17,14 @@ export function Sidebar({
   activeId,
   onNew,
   onHydrate,
+  mobile = false,
+  onClose,
 }: {
   activeId: string | null;
   onNew: () => void;
   onHydrate: (state: WorkspaceState, id: string) => void;
+  mobile?: boolean;
+  onClose?: () => void;
 }) {
   const [checked, setChecked] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -65,15 +69,26 @@ export function Sidebar({
 
   async function pick(id: string) {
     const supabase = createClient();
-    if (!supabase) return;
-    const { data } = await supabase
+    if (!supabase) {
+      showToast("Riwayat belum tersedia. Masuk untuk membuka sesi.", "error");
+      return;
+    }
+    const { data, error } = await supabase
       .from("sessions")
       .select("state")
       .eq("id", id)
       .single();
-    if (data?.state) {
-      onHydrate(data.state as WorkspaceState, id);
+    if (error || !data?.state) {
+      showToast("Sesi belum bisa dibuka. Periksa koneksi lalu coba lagi.", "error");
+      return;
     }
+    onHydrate(data.state as WorkspaceState, id);
+    onClose?.();
+  }
+
+  function handleNew() {
+    onNew();
+    onClose?.();
   }
 
   async function remove(id: string, e: React.MouseEvent) {
@@ -91,14 +106,16 @@ export function Sidebar({
   }
 
   return (
-    <aside className="hidden w-64 shrink-0 flex-col border-r border-cloud bg-soft lg:flex">
-      <div className="p-4">
+    <aside className={`${mobile ? "flex h-full w-72 shadow-2xl" : "hidden w-64 lg:flex"} shrink-0 flex-col border-r border-cloud bg-soft`}>
+      <div className="flex items-center gap-2 p-4">
         <button
-          onClick={onNew}
-          className="w-full rounded-md bg-night px-4 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
+          type="button"
+          onClick={handleNew}
+          className="flex-1 rounded-md bg-night px-4 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-all hover:bg-ink active:scale-[0.98]"
         >
           + Sesi Baru
         </button>
+        {mobile && <button type="button" onClick={onClose} aria-label="Tutup navigasi" className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-muted-light transition-all hover:bg-white hover:text-ink active:scale-[0.98]">✕</button>}
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-4">
         {!checked ? (
@@ -130,28 +147,27 @@ export function Sidebar({
         ) : (
           <ul className="space-y-1">
             {sessions.map((s) => (
-              <li key={s.id}>
+              <li key={s.id} className="group flex items-center gap-1">
                 <button
-                  onClick={() => pick(s.id)}
-                  className={`group flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                  type="button"
+                  onClick={() => void pick(s.id)}
+                  aria-current={s.id === activeId ? "page" : undefined}
+                  className={`min-w-0 flex-1 truncate rounded-md px-3 py-2 text-left text-sm transition-all active:scale-[0.99] ${
                     s.id === activeId
                       ? "bg-viol-deep/10 font-semibold text-ink"
                       : "text-muted-light hover:bg-white hover:text-ink"
                   }`}
                 >
-                  <span className="truncate">{s.title}</span>
-                  <span
-                    role="button"
-                    aria-label="Hapus sesi"
-                    tabIndex={0}
-                    onClick={(e) => remove(s.id, e)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") remove(s.id, e as unknown as React.MouseEvent);
-                    }}
-                    className="hidden shrink-0 rounded px-1 font-mono text-pink group-hover:inline"
-                  >
-                    ✕
-                  </span>
+                  {s.title}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => void remove(s.id, e)}
+                  aria-label={`Hapus sesi ${s.title}`}
+                  title="Hapus sesi"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-pink opacity-0 transition-all hover:bg-pink/10 focus-visible:opacity-100 group-hover:opacity-100 active:scale-[0.98]"
+                >
+                  ✕
                 </button>
               </li>
             ))}

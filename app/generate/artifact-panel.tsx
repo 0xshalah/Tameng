@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { PrdDocument, SecurityToggles } from "@/lib/ai/types";
 
@@ -30,9 +30,33 @@ export function ArtifactPanel({
   const [packEmail, setPackEmail] = useState("");
   const [packStatus, setPackStatus] = useState<"idle" | "pending" | "ok" | "error">("idle");
   const [packError, setPackError] = useState<string | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
-  async function downloadPack(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    closeRef.current?.focus();
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  function handleDialogKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab") return;
+    const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), a[href], textarea:not([disabled])'));
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  async function downloadPack() {
     if (packStatus === "pending") return;
     setPackStatus("pending");
     setPackError(null);
@@ -70,15 +94,19 @@ export function ArtifactPanel({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-white xl:static xl:z-auto xl:w-[460px] xl:shrink-0 xl:border-l xl:border-cloud">
+    <div role="dialog" aria-modal="true" aria-labelledby="artifact-title" tabIndex={-1} onKeyDown={handleDialogKeyDown} className="fixed inset-0 z-40 flex flex-col bg-white xl:static xl:z-auto xl:w-[460px] xl:shrink-0 xl:border-l xl:border-cloud">
       <div className="flex items-center justify-between border-b border-cloud px-6 py-4">
-        <h2 className="font-display text-lg font-medium tracking-tight text-ink">
-          Artifact: PRD
-        </h2>
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted-light">Hasil sesi</p>
+          <h2 id="artifact-title" className="font-display text-lg font-medium tracking-tight text-ink">Artifact: PRD</h2>
+        </div>
         <button
+          ref={closeRef}
+          type="button"
           onClick={onClose}
-          aria-label="Tutup panel"
-          className="rounded-md px-2 py-1 font-mono text-muted-light transition-colors hover:bg-soft hover:text-ink"
+          aria-label="Tutup panel artifact"
+          title="Tutup panel (Escape)"
+          className="grid h-10 w-10 place-items-center rounded-md font-mono text-muted-light transition-all hover:bg-soft hover:text-ink active:scale-[0.98]"
         >
           ✕
         </button>
@@ -233,18 +261,15 @@ export function ArtifactPanel({
             Top 10:2025, checklist UU PDP.
           </p>
           {packStatus === "ok" ? (
-            <div className="mt-4 rounded-lg border border-cloud bg-white p-4">
-              <span className="inline-block rounded-full bg-lime px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
-                Terdownload
+            <div className="mt-4 rounded-lg border border-lime/40 bg-lime/10 p-4" role="status">
+              <span className="inline-flex items-center gap-2 rounded-full bg-lime px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.25px] text-ink">
+                <span aria-hidden="true">✓</span> Build Pack berhasil diunduh
               </span>
-              <p className="mt-2 text-sm leading-relaxed text-ink">
-                Cek folder download kamu, ekstrak, dan baca tasks.md dulu
-                sebelum ngoding.
-              </p>
+              <p className="mt-2 text-sm leading-relaxed text-ink">Cek folder download, ekstrak, lalu mulai dari tasks.md.</p>
             </div>
           ) : (
             <form
-              onSubmit={downloadPack}
+              onSubmit={(event) => { event.preventDefault(); void downloadPack(); }}
               className="mt-4 flex flex-col gap-2"
             >
               <label htmlFor="pack-email-panel" className="sr-only">
@@ -257,13 +282,16 @@ export function ArtifactPanel({
                 value={packEmail}
                 onChange={(e) => setPackEmail(e.target.value)}
                 placeholder="email kamu di sini"
+                aria-describedby="pack-email-hint"
                 disabled={packStatus === "pending"}
-                className="w-full rounded-md border border-cool bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
+                className="w-full rounded-md border border-cool bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50 disabled:bg-soft"
               />
+              <p id="pack-email-hint" className="text-xs text-muted-light">Kami memakai email ini untuk mengirimkan konteks download, bukan untuk spam.</p>
               <button
                 type="submit"
                 disabled={packStatus === "pending"}
-                className="rounded-md bg-night px-4 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
+                aria-busy={packStatus === "pending"}
+                className="rounded-md bg-night px-4 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-all hover:bg-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {packStatus === "pending"
                   ? "Menyiapkan..."
@@ -272,9 +300,10 @@ export function ArtifactPanel({
             </form>
           )}
           {packStatus === "error" && packError && (
-            <p className="mt-2 text-sm font-medium text-pink" role="alert">
-              {packError}
-            </p>
+            <div className="mt-3 flex items-start justify-between gap-3 rounded-lg border border-pink/40 bg-pink/5 p-3" role="alert">
+              <p className="text-sm font-medium leading-relaxed text-pink">{packError}</p>
+              <button type="button" onClick={() => void downloadPack()} className="shrink-0 rounded-md border border-pink/30 px-2.5 py-1.5 text-xs font-bold text-ink transition-all hover:bg-white active:scale-[0.98]">Coba lagi</button>
+            </div>
           )}
         </section>
 

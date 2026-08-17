@@ -65,6 +65,22 @@ const SUGGESTIONS = [
   "Sistem kasir + laporan harian buat kedai kopi kecil",
 ];
 
+type RetryAction = "idea" | "answer" | "generate" | null;
+
+function FlowError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="mt-4 flex items-start gap-3 rounded-xl border border-pink/40 bg-pink/5 p-4 text-left">
+      <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-pink/15 font-bold text-pink">!</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-ink">Belum selesai</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-light">{message}</p>
+        <p className="mt-2 text-xs text-muted-light">Input yang sudah kamu tulis tetap tersimpan.</p>
+      </div>
+      <button type="button" onClick={onRetry} className="shrink-0 rounded-md border border-pink/30 px-3 py-2 text-xs font-bold text-ink transition-all hover:bg-white active:scale-[0.98]">Coba lagi</button>
+    </div>
+  );
+}
+
 const TOGGLE_ITEMS: { key: keyof SecurityToggles; label: string; hint: string }[] = [
   {
     key: "hasLogin",
@@ -128,6 +144,8 @@ export function Generator() {
   const [error, setError] = useState<string | null>(null);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [retryAction, setRetryAction] = useState<RetryAction>(null);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const flowStartRef = useRef<number | null>(null);
   const streamEndRef = useRef<HTMLDivElement | null>(null);
   const saveToastRef = useRef(false);
@@ -136,6 +154,15 @@ export function Generator() {
   useEffect(() => {
     streamEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [ws.questions.length, ws.answers.length, ws.step, isPending]);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setMobileSidebarOpen(false);
+    }
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [mobileSidebarOpen]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -233,14 +260,22 @@ export function Generator() {
 
   function startIdea(rawIdea: string) {
     const idea = rawIdea.trim();
-    if (idea.length < 20 || isPending) return;
+    if (isPending) return;
+    if (idea.length < 20) {
+      setError("Tulis minimal 20 karakter supaya Tameng punya konteks yang cukup.");
+      setRetryAction(null);
+      return;
+    }
     setError(null);
+    setRetryAction("idea");
     startTransition(async () => {
       const res = await askTamengAction({ ok: false }, { idea, answers: [] });
       if (!res.ok) {
-        setError(res.error ?? "Ada yang salah. Coba lagi ya.");
+        setError(res.error ?? "Tameng belum bisa membaca ide ini. Periksa koneksi lalu coba lagi.");
+        setRetryAction("idea");
         return;
       }
+      setRetryAction(null);
       track("flow_started", { idea_length: idea.length });
       flowStartRef.current = Date.now();
       const next: WorkspaceState = {
@@ -260,6 +295,7 @@ export function Generator() {
     const answer = chatInput.trim();
     if (!answer || isPending) return;
     setError(null);
+    setRetryAction("answer");
     const nextAnswers = [...ws.answers, answer];
     setChatInput("");
     startTransition(async () => {
@@ -268,9 +304,11 @@ export function Generator() {
         { idea: ws.idea, answers: nextAnswers },
       );
       if (!res.ok) {
-        setError(res.error ?? "Ada yang salah. Coba lagi ya.");
+        setError(res.error ?? "Tameng belum bisa memproses jawaban ini. Periksa koneksi lalu coba lagi.");
+        setRetryAction("answer");
         return;
       }
+      setRetryAction(null);
       const ready =
         res.ready === true ||
         (res.question == null && nextAnswers.length >= 8);
@@ -287,8 +325,10 @@ export function Generator() {
   }
 
   function generate() {
+    if (isPending) return;
     setError(null);
     setNeedsLogin(false);
+    setRetryAction("generate");
     track("security_toggles_set", {
       toggle_count: Object.values(ws.toggles).filter(Boolean).length,
     });
@@ -303,9 +343,11 @@ export function Generator() {
           saveDraftForLogin(ws);
           setNeedsLogin(true);
         }
-        setError(res.error ?? "Ada yang salah. Coba lagi ya.");
+        setError(res.error ?? "Tameng belum bisa menyusun PRD. Periksa koneksi lalu coba lagi.");
+        setRetryAction(res.needsLogin ? null : "generate");
         return;
       }
+      setRetryAction(null);
       const next: WorkspaceState = {
         ...ws,
         step: "done",
@@ -319,6 +361,12 @@ export function Generator() {
     });
   }
 
+  function retryLastAction() {
+    if (retryAction === "idea") startIdea(ideaInput || ws.idea);
+    if (retryAction === "answer") sendAnswer();
+    if (retryAction === "generate") generate();
+  }
+
   function reset() {
     setWs(EMPTY_STATE);
     setIdeaInput("");
@@ -326,22 +374,32 @@ export function Generator() {
     setArtifactOpen(false);
     setError(null);
     setNeedsLogin(false);
+    setRetryAction(null);
+    setMobileSidebarOpen(false);
     clearDraft();
     saveToastRef.current = false;
     window.history.replaceState(null, "", "/generate");
   }
 
   const showComposer = ws.step === "chat" && !ws.ready;
+  const ideaTooShort = ideaInput.trim().length > 0 && ideaInput.trim().length < 20;
 
   return (
     <div className="flex h-dvh flex-1 bg-white">
       <Sidebar activeId={ws.sessionId} onNew={reset} onHydrate={hydrate} />
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button type="button" aria-label="Tutup navigasi" onClick={() => setMobileSidebarOpen(false)} className="absolute inset-0 bg-ink/40" />
+          <Sidebar activeId={ws.sessionId} onNew={reset} onHydrate={hydrate} mobile onClose={() => setMobileSidebarOpen(false)} />
+        </div>
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center justify-between border-b border-cloud px-4 py-2 lg:hidden">
-          <span className="font-display text-sm font-bold text-ink">
-            TAMENG<span className="text-lime">.</span>
-          </span>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setMobileSidebarOpen(true)} aria-label="Buka navigasi" title="Buka navigasi" className="grid h-10 w-10 place-items-center rounded-md text-muted-light transition-all hover:bg-soft hover:text-ink active:scale-[0.98] lg:hidden">☰</button>
+            <span className="font-display text-sm font-bold text-ink">TAMENG<span className="text-lime">.</span></span>
+          </div>
           <div className="flex items-center gap-2">
             <UserMenu compact align="right" />
             <button
@@ -365,35 +423,37 @@ export function Generator() {
             <div className="mt-8 w-full max-w-2xl">
               <textarea
                 value={ideaInput}
-                onChange={(e) => setIdeaInput(e.target.value)}
+                onChange={(e) => { setIdeaInput(e.target.value); if (error) setError(null); }}
                 maxLength={2000}
                 rows={4}
+                aria-invalid={Boolean(error && ideaTooShort)}
+                aria-describedby="idea-hint"
                 placeholder="Contoh: app booking lapangan futsal, ada login pelanggan dan admin yang kelola jadwal..."
-                className="w-full rounded-xl border border-cool bg-white p-4 text-base leading-relaxed text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50"
+                className={`w-full rounded-xl border bg-white p-4 text-base leading-relaxed text-ink outline-none placeholder:text-muted-light focus:border-viol focus:ring-2 focus:ring-[#9dc1f5]/50 ${error && ideaTooShort ? "border-pink" : "border-cool"}`}
               />
-              <div className="mt-2 flex items-center justify-between">
-                <span
-                  className={`text-sm ${ideaInput.length >= 1800 ? "font-semibold text-pink" : "text-muted-light"}`}
-                >
-                  {ideaInput.length}/2000
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span id="idea-hint" aria-live="polite" className={`text-sm ${ideaInput.length >= 1800 ? "font-semibold text-pink" : "text-muted-light"}`}>
+                  {ideaInput.length}/2000{ideaTooShort ? " · minimal 20 karakter" : ""}
                 </span>
                 <button
+                  type="button"
                   onClick={() => startIdea(ideaInput)}
-                  disabled={isPending || ideaInput.trim().length < 20}
-                  className="rounded-md bg-night px-6 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
+                  disabled={isPending || !ideaInput.trim()}
+                  aria-busy={isPending}
+                  title={ideaTooShort ? "Tulis minimal 20 karakter" : undefined}
+                  className="rounded-md bg-night px-6 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-all hover:bg-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isPending ? "Tameng lagi baca..." : "Kirim ke Tameng"}
+                  {isPending ? "Tameng lagi membaca…" : "Kirim ke Tameng"}
                 </button>
               </div>
-              {error && (
-                <p className="mt-3 text-sm font-medium text-pink">{error}</p>
-              )}
+              {error && (retryAction ? <FlowError message={error} onRetry={retryLastAction} /> : <p role="alert" className="mt-3 text-sm font-medium text-pink">{error}</p>)}
               <div className="mt-6 flex flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((s) => (
                   <button
                     key={s}
-                    onClick={() => setIdeaInput(s)}
-                    className="rounded-full border border-cloud bg-soft px-4 py-2 text-sm text-muted-light transition-colors hover:border-viol-mid hover:text-ink"
+                    type="button"
+                    onClick={() => { setIdeaInput(s); setError(null); }}
+                    className="rounded-full border border-cloud bg-soft px-4 py-2 text-sm text-muted-light transition-all hover:border-viol-mid hover:text-ink active:scale-[0.98]"
                   >
                     {s}
                   </button>
@@ -403,7 +463,7 @@ export function Generator() {
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto" role="log" aria-live="polite" aria-label="Percakapan dengan Tameng">
               <div className="mx-auto w-full max-w-[720px] px-6 py-8">
                 <div className="space-y-4">
                   <div className="flex justify-end">
@@ -429,8 +489,9 @@ export function Generator() {
                   ))}
                   {isPending && ws.step === "chat" && (
                     <div className="flex justify-start">
-                      <p className="rounded-2xl border border-cloud bg-soft px-4 py-3 text-base text-muted-light">
-                        Tameng lagi mikir...
+                      <p className="flex items-center gap-2 rounded-2xl border border-cloud bg-soft px-4 py-3 text-base text-muted-light" aria-label="Tameng sedang memproses jawaban">
+                        <span aria-hidden="true" className="inline-flex gap-1"><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-viol" /><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-viol [animation-delay:120ms]" /><i className="h-1.5 w-1.5 animate-pulse rounded-full bg-viol [animation-delay:240ms]" /></span>
+                        Tameng sedang memproses jawaban…
                       </p>
                     </div>
                   )}
@@ -452,16 +513,12 @@ export function Generator() {
                               key={item.key}
                               role="switch"
                               aria-checked={active}
-                              onClick={() =>
-                                setWs((w) => ({
-                                  ...w,
-                                  toggles: {
-                                    ...w.toggles,
-                                    [item.key]: !w.toggles[item.key],
-                                  },
-                                }))
-                              }
-                              className={`rounded-xl border p-4 text-left transition-all duration-200 active:scale-[0.98] ${
+                              type="button"
+                              onClick={() => setWs((w) => ({ ...w, toggles: { ...w.toggles, [item.key]: !w.toggles[item.key] } }))}
+                              aria-label={`${item.label} ${active ? "aktif" : "tidak dipilih"}`}
+                              aria-describedby={`${item.key}-hint`}
+                              title={active ? "Klik untuk menonaktifkan" : "Klik untuk mengaktifkan"}
+                              className={`rounded-xl border p-4 text-left transition-all duration-200 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-viol ${
                                 active
                                   ? "border-viol bg-white shadow-[0_4px_16px_-6px_rgba(66,32,130,0.25)]"
                                   : "border-cool bg-white hover:border-viol-mid"
@@ -471,13 +528,9 @@ export function Generator() {
                                 <span className="text-sm font-semibold text-ink">
                                   {item.label}
                                 </span>
-                                <span
-                                  className={`mt-0.5 inline-block h-3 w-3 shrink-0 rounded-full ${active ? "bg-lime" : "bg-cool"}`}
-                                />
+                                <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-muted-light"><span aria-hidden="true" className={`inline-block h-3 w-3 rounded-full ${active ? "bg-lime" : "bg-cool"}`} />{active ? "Aktif" : "Tidak dipilih"}</span>
                               </div>
-                              <p className="mt-1.5 text-xs leading-relaxed text-muted-light">
-                                {item.hint}
-                              </p>
+                              <p id={`${item.key}-hint`} className="mt-1.5 text-xs leading-relaxed text-muted-light">{item.hint}</p>
                             </button>
                           );
                         })}
@@ -485,19 +538,16 @@ export function Generator() {
                       <button
                         onClick={generate}
                         disabled={isPending}
-                        className="mt-5 w-full rounded-md bg-night px-6 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
+                        aria-busy={isPending}
+                        className="mt-5 w-full rounded-md bg-night px-6 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-all hover:bg-ink active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {isPending ? "Tameng lagi nulis PRD..." : "Generate PRD"}
+                        {isPending ? "Tameng sedang menyusun PRD…" : "Generate PRD"}
                       </button>
-                      {error && !needsLogin && (
-                        <p className="mt-3 text-sm font-medium text-pink">
-                          {error}
-                        </p>
-                      )}
+                      {error && !needsLogin && retryAction && <FlowError message={error} onRetry={retryLastAction} />}
                       {needsLogin && (
                         <div className="mt-4 rounded-xl border border-viol/40 bg-white p-5">
                           <p className="font-display text-base font-medium text-ink">
-                            Satunya lagi butuh login 😉
+                            Akses generate berikutnya butuh login
                           </p>
                           <p className="mt-2 text-sm leading-relaxed text-muted-light">
                             Coba gratis pertama sudah kepakai — wajar sih,
@@ -528,13 +578,13 @@ export function Generator() {
                       <div className="mt-4 flex flex-wrap gap-3">
                         <button
                           onClick={() => setArtifactOpen(true)}
-                          className="rounded-md bg-night px-5 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
+                          className="rounded-md bg-night px-5 py-2.5 text-sm font-bold uppercase tracking-[0.2px] text-white transition-all hover:bg-ink active:scale-[0.98]"
                         >
                           {artifactOpen ? "Artifact sudah terbuka" : "Lihat Artifact"}
                         </button>
                         <button
                           onClick={reset}
-                          className="rounded-md border border-cool px-5 py-2.5 text-sm font-medium uppercase tracking-[0.2px] text-ink transition-colors hover:bg-white"
+                          className="rounded-md border border-cool px-5 py-2.5 text-sm font-medium uppercase tracking-[0.2px] text-ink transition-all hover:bg-white active:scale-[0.98]"
                         >
                           Sesi Baru
                         </button>
@@ -552,12 +602,13 @@ export function Generator() {
                   {ws.ready ? (
                     <button
                       onClick={() => commit({ ...ws, step: "security" })}
-                      className="w-full rounded-md bg-night px-6 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink"
+                      className="w-full rounded-md bg-night px-6 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-all hover:bg-ink active:scale-[0.99]"
                     >
                       Lanjut ke Security Interview
                     </button>
                   ) : (
-                    <form
+                      <form
+                      aria-label="Balas pertanyaan Tameng"
                       className="flex gap-3"
                       onSubmit={(e) => {
                         e.preventDefault();
@@ -566,7 +617,9 @@ export function Generator() {
                     >
                       <textarea
                         value={chatInput}
-                        onChange={(e) => setChatInput(e.target.value)}
+                        onChange={(e) => { setChatInput(e.target.value); if (error) setError(null); }}
+                        aria-label="Jawaban untuk Tameng"
+                        aria-invalid={Boolean(error)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault();
@@ -581,7 +634,8 @@ export function Generator() {
                       <button
                         type="submit"
                         disabled={isPending || !chatInput.trim()}
-                        className="shrink-0 self-end rounded-md bg-night px-5 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-colors hover:bg-ink disabled:opacity-50"
+                        aria-busy={isPending}
+                        className="shrink-0 self-end rounded-md bg-night px-5 py-3 text-sm font-bold uppercase tracking-[0.2px] text-white transition-all hover:bg-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Kirim
                       </button>
